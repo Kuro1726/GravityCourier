@@ -1,4 +1,4 @@
-"""Vẽ sprite màn 1 bằng SVG rồi xuất PNG qua Chrome vào Assets/Resources/Toon.
+"""Vẽ sprite của game bằng SVG rồi xuất PNG qua Chrome vào Assets/Resources/Toon.
 Chạy: python art/build.py [tên sprite...]   (100 px trong SVG = 1 đơn vị Unity)"""
 from concurrent.futures import ThreadPoolExecutor
 import math, os, random, subprocess, sys, tempfile
@@ -107,6 +107,71 @@ def planet_target():
     things = [(-62, banana(.95)), (-84, bush(k=.8)), (52, palm(.85)), (80, bush('#56b45f', '#a5e27c')), (108, fence(3)), (136, tree(.75)), (165, bush(k=.8)), (195, banana(.75)), (225, rock()), (250, bush(k=.8)), (-6, granny_house()), (-42, mailbox())]
     return around(r, things) + globe(r, '#a5d256', '#2f7f5a', '#fbffc9', d, '#86bd4a')
 
+# ---------- màn 2: làng chài đêm trăng ----------
+def stilt_house(wall='#d99a5b', roof='#8a5a34', shut='#2f8f7a'):
+    o = ''.join(line(f'M{x} -30 V6', INK, 10) + line(f'M{x} -30 V6', '#9a5b3a', 4) for x in (-40, -14, 14, 40)) + line('M-40 -4 L-14 -22 M40 -4 L14 -22', INK, 4)
+    o += rect(-52, -78, 104, 46, wall, 2) + ''.join(line(f'M{x} -75 V-35', '#b9774a', 3) for x in range(-40, 50, 16)) + rect(-10, -66, 22, 34, '#7b4630', 2, T) + window(-38, -66, 14, 18, shut) + window(26, -66, 14, 18, shut)
+    o += path('M-72 -72 L-44 -122 H44 L72 -72 Z', roof) + ''.join(line(f'M{x*1.0} -116 L{x*1.45} -80', '#00000033', 4) for x in range(-36, 37, 12)) + line('M-44 -122 L-54 -136 M44 -122 L54 -136', INK, 7)
+    return o + rect(-62, -36, 124, 9, '#f0c08a', 3, T)
+def lighthouse():
+    o = '<radialGradient id="lh"><stop offset="0" stop-color="#ffe27a" stop-opacity=".85"/><stop offset="1" stop-color="#ffd34d" stop-opacity="0"/></radialGradient><circle cx="0" cy="-116" r="52" fill="url(#lh)"/>'
+    o += path('M-22 6 L-14 -100 H14 L22 6 Z', '#fff6e2') + '<path d="M-20 -20 L-18 -46 H18 L20 -20 Z M-16 -70 L-14.500 -92 H14.500 L16 -70 Z" fill="#e2413f"/>' + path('M-22 6 L-14 -100 H14 L22 6 Z')
+    return o + rect(-12, -128, 24, 26, '#ffe27a', 2, T) + path('M-18 -126 L0 -148 L18 -126 Z', '#e2413f', T) + rect(-20, -104, 40, 8, '#59658f', 3, T) + rect(-7, -14, 14, 20, '#7b4630', 3, T)
+def boat():
+    return line('M2 -14 V-70', INK, 6) + path('M6 -68 C34 -56 38 -34 34 -20 L6 -20 Z', '#e2563f') + line('M10 -52 L32 -46 M8 -36 L35 -32', '#a63c33', 3) + path('M-4 -60 C-24 -48 -26 -34 -26 -22 L-4 -22 Z', '#ffc93f', T) + path('M-44 -16 H46 C42 4 30 10 20 10 H-20 C-32 10 -40 0 -44 -16 Z', '#9a5b3a') + line('M-38 -6 H40', '#d9914c', 4) + circ(32, -9, 3, '#fff', T)
+def planet_sea():
+    r = 120; d = ''
+    for i, c in enumerate(['#46b4d8', '#2f9fd0', '#2487bd', '#1f73a8', '#1b6196']):
+        y = -74 + i * 40; w = 'M-150 %d ' % y + ''.join(f'q15 -16 30 0 t30 0 ' for _ in range(6))
+        d += f'<path d="{w} V200 H-150 Z" fill="{c}"/>' + line(w, '#a8ecff', 3.5)
+    d += path('M-70 -128 C-60 -84 -20 -92 0 -88 S66 -76 84 -128 Z', '#f4dca4') + g(path('M-22 0 C-10 -16 12 -14 20 0 C12 12 -10 14 -22 0 Z M18 0 L32 -10 V10 Z', '#ff9d4d', T) + circ(-10, -3, 2.5, INK, ''), 'translate(-46,18)') + g(path('M-22 0 C-10 -16 12 -14 20 0 C12 12 -10 14 -22 0 Z M18 0 L32 -10 V10 Z', '#ffe27a', T) + circ(-10, -3, 2.5, INK, ''), 'translate(40,54) scale(-.9,.9)') + g(path('M0 -12 L4 -4 L13 -4 L6 2 L9 11 L0 6 L-9 11 L-6 2 L-13 -4 L-4 -4 Z', '#ff7a8c', T), 'translate(-30,72)')
+    things = [(-62, palm(.75)), (66, lighthouse()), (100, bush('#56b45f', '#a5e27c', .8)), (128, rock()), (155, bush(k=.8)), (186, boat()), (222, rock()), (250, bush(k=.8)), (-6, stilt_house()), (272, g(boat(), 'translate(0,2) scale(.72)'))]
+    return around(r, things) + globe(r, '#2f9fd0', '#0f3f73', '#dcfaff', d, '#2487bd')
+
+# ---------- hành tinh chắn đường: ngủ, bị đâm thì cáu ----------
+def grumpy(k, angry, cheek='#ff8f7f'):
+    if angry:
+        o = ''.join(circ(x, -14, 21, '#fff', T) + circ(x + 3, -10, 8, INK, '') for x in (-40, 40)) + line('M-68 -46 L-20 -30 M68 -46 L20 -30', INK, 13) + path('M-34 52 C-30 24 30 24 34 52 C30 74 -30 74 -34 52 Z', '#7a2140') + rect(-18, 34, 14, 12, '#fff', 2, T) + rect(4, 34, 14, 12, '#fff', 2, T)
+    else:
+        o = line('M-62 -14 C-54 2 -30 2 -22 -14 M22 -14 C30 2 54 2 62 -14', INK, 7) + line('M-60 -38 C-50 -46 -34 -46 -24 -40 M60 -38 C50 -46 34 -46 24 -40', INK, 11) + ell(2, 46, 13, 10, '#7a2140', T)
+    return g(o + ell(-66, 22, 13, 8, cheek, '', 'opacity=".8"') + ell(66, 22, 13, 8, cheek, '', 'opacity=".8"'), f'scale({k})')
+def planet_giant(angry=False):
+    r = 210
+    ear = lambda s: ell(s * 208, -8, 34, 44, '#c8674c') + ell(s * 214, -8, 16, 24, '#96423f', '')
+    d = ''.join(f'<ellipse cx="{x}" cy="{y}" rx="{a}" ry="{b}" fill="#b4553f"/>' for x, y, a, b in [(-120, -110, 34, 20), (96, -140, 26, 15), (150, -40, 20, 13), (-160, 40, 18, 24), (20, -168, 20, 11)]) + line('M-60 -150 l18 20 l-8 18 M120 -90 l-14 16 l12 14', '#96423f', 5)
+    beard = 'M-230 60 C-170 40 -150 84 -110 76 C-90 104 -60 92 -48 108 C-20 128 20 128 48 108 C60 92 90 104 110 76 C150 84 170 40 230 60 V240 H-230 Z'
+    d += path(beard, '#4e9e5b') + ''.join(line(f'M{x} {y} q12 -18 24 0', '#8fd67a', 6) for x, y in [(-150, 110), (-96, 126), (-40, 150), (20, 146), (76, 124), (126, 104), (-70, 178), (4, 184), (60, 170)]) + ''.join(flower(x, y, c) for x, y, c in [(-120, 134, '#ff8fb0'), (-10, 166, '#fff'), (102, 146, '#ffd34d'), (48, 134, '#ff8fb0')])
+    hair = [(-82, tree(.62)), (-66, bush(k=.62)), (-26, bush('#56b45f', '#a5e27c', .5)), (-8, bush(k=.45)), (10, bush('#56b45f', '#a5e27c', .5)), (64, bush(k=.7)), (84, tree(.55, '#e8874a', '#ffc07a')), (118, rock()), (146, bush(k=.9)), (180, bush('#56b45f', '#a5e27c', .9)), (214, bush(k=.9)), (244, rock())]
+    o = around(r, hair) + ear(-1) + ear(1) + globe(r, '#df8160', '#4a2a6a', '#ffd9b8', d, '#c8674c')
+    o += g(grumpy(1.35, angry), 'translate(0,-26)') + path('M-34 14 C-44 -14 -18 -34 0 -34 C18 -34 44 -14 34 14 C26 34 -26 34 -34 14 Z', '#ef9a74') + line('M-18 -8 C-14 -18 -6 -21 0 -21', '#ffd9b8', 7)
+    if not angry: o += '<circle cx="34" cy="38" r="24" fill="#c9f3ff" fill-opacity=".75" stroke="#2b1a3d" stroke-width="4"/>' + line('M22 32 C24 24 30 22 34 22', '#fff', 5)
+    return o
+def planet_lava(angry=False):
+    r = 140
+    crack = 'M-150 70 L-96 52 L-70 76 L-20 66 L10 92 L60 70 L90 88 L150 60 M-70 76 L-60 128 M60 70 L74 124 M-130 -40 L-96 -56 L-70 -96 M150 -30 L104 -50 L96 -90'
+    d = '<ellipse cx="-86" cy="-6" rx="26" ry="16" fill="#54405f"/><ellipse cx="96" cy="0" rx="22" ry="14" fill="#54405f"/>' + line(crack, '#ff6a2a', 13) + line(crack, '#ffd34d', 5)
+    volcano = line('M-6 -72 C-22 -84 -14 -98 -26 -104', '#c9b9ea', 12) + path('M-52 8 L-20 -58 H20 L52 8 Z', '#5d4868') + path('M-20 -58 H20 L28 -40 L16 -46 L10 -24 L0 -42 L-10 -30 L-14 -46 L-28 -40 Z', '#ff7a3d', T) + ell(0, -58, 20, 6, '#ffd34d', T)
+    small = g(path('M-30 8 L-10 -30 H10 L30 8 Z', '#5d4868') + ell(0, -30, 10, 4, '#ff7a3d', T), 'scale(.9)')
+    return around(r, [(-62, small), (58, small), (96, rock()), (130, small), (178, small), (232, small), (-96, rock()), (-4, volcano)]) + globe(r, '#6d5478', '#2a1440', '#c8a9d6', d, '#54405f') + g(grumpy(1, angry, '#ff7a3d'), 'translate(0,-8)')
+def planet_ice(angry=False):
+    r = 150
+    shard = lambda k, c='#a9ecff': g(path('M-16 10 L-20 -30 L-4 -62 L12 -34 L12 10 Z', c) + line('M-4 -56 L-6 4 M-20 -30 L-6 -24 L12 -34', '#4f9fd0', 3) + path('M10 10 L12 -20 L24 -36 L34 -14 L30 10 Z', '#d6f7ff', T), f'scale({k})')
+    d = path('M-170 -70 L-110 -96 L-70 -70 L-30 -104 L20 -84 L66 -112 L100 -84 L170 -96 V-190 H-170 Z', '#eafcff', T) + ''.join(f'<path d="{q}" fill="#8fd3f2"/>' for q in ('M-110 60 l30 -22 l24 26 l-30 20 Z', 'M50 84 l34 -18 l20 26 l-32 16 Z', 'M-30 104 l24 -14 l20 18 l-26 14 Z')) + line('M-140 10 l30 14 l-10 26 M140 -20 l-26 16 l10 24', '#3f8fc4', 4)
+    return around(r, [(-74, shard(.8)), (-40, shard(.9, '#c9b8ff')), (-8, shard(.8)), (30, shard(.95)), (64, shard(.8, '#c9b8ff')), (100, shard(.9)), (136, shard(1, '#c9b8ff')), (172, shard(.85)), (206, shard(1)), (246, shard(.85, '#c9b8ff'))]) + globe(r, '#5fb6e4', '#27458f', '#ffffff', d, '#459cd0') + g(grumpy(1.05, angry, '#ff8fb0'), 'translate(0,2)')
+
+# ---------- màn 3: vùng cao ----------
+def blossom(k=1): return tree(k, '#ff9dbb', '#ffd9e4')
+def pine(k=1): return g(rect(-5, -16, 10, 22, '#9a5b3a', 1) + path('M-28 -14 L0 -56 L28 -14 Z', '#2f7f66') + path('M-22 -40 L0 -78 L22 -40 Z', '#3f9a74') + path('M-15 -64 L0 -94 L15 -64 Z', '#59b886') + line('M-8 -74 L-2 -84', '#a5e8b8', 4), f'scale({k})')
+def buffalo(k): return g(ell(0, -14, 26, 15, '#8b7a86', T) + circ(26, -24, 10, '#8b7a86', T) + line('M20 -32 C14 -44 26 -46 30 -42 M32 -32 C40 -42 44 -34 40 -30', INK, 4) + line('M-16 -4 V6 M-6 -2 V8 M8 -2 V8 M16 -4 V6', INK, 6), f'scale({k})')
+def planet_highland():
+    r = 115; d = ''
+    for i, c in enumerate(['#5fae5a', '#ffd95e', '#f2bd3f', '#ffe58a', '#dfa638', '#ffd95e', '#c98f35']):
+        y = -78 + i * 28; q = f'M-130 {y} C-90 {y-26} -50 {y+18} 0 {y-4} S90 {y-24} 130 {y+6}'
+        d += f'<path d="{q} V200 H-130 Z" fill="{c}"/>' + line(q, '#a8762c', 5) + line(q, '#6fb35a', 2.5)
+    d += g(buffalo(.75), 'translate(-34,24)') + g(pine(.45), 'translate(48,64)') + g(pine(.38), 'translate(66,70)')
+    things = [(-58, blossom(.8)), (-86, pine(.8)), (62, pine(.9)), (84, blossom(.7)), (112, bush('#56b45f', '#a5e27c', .8)), (140, pine(.75)), (170, bush(k=.8)), (198, blossom(.7)), (228, pine(.8)), (252, bush(k=.7)), (-4, stilt_house('#c98552', '#5d4a6e', '#e2563f'))]
+    return around(r, things) + globe(r, '#ffd95e', '#a8563f', '#fffbe0', d, '#dfa638')
+
 # ---------- nhân vật ----------
 def rider(mood):
     wheel = lambda x: circ(x, 44, 19, '#4a4160') + circ(x, 44, 9, '#e8e2f5', T)
@@ -141,6 +206,19 @@ def granny():
     o += path('M-40 -62 L0 -96 L40 -62 C20 -54 -20 -54 -40 -62 Z', '#f6dd9b') + line('M-24 -66 C-8 -61 8 -61 24 -66 M-14 -76 C-4 -73 4 -73 14 -76', '#c99a4e', 3)
     return o + line('M-11 -50 C-9 -55 -5 -55 -3 -50 M4 -50 C6 -55 10 -55 12 -50', INK, 3) + path('M-5 -44 H7 C6 -36 -4 -36 -5 -44 Z', '#c8323f', T) + ell(-13, -44, 4, 3, '#ff8f7f', '') + ell(14, -44, 4, 3, '#ff8f7f', '')
 
+def fisher():
+    o = path('M-20 4 C-24 -20 -18 -36 0 -36 C18 -36 24 -20 20 4 Z', '#2f9fd0') + ''.join(line(f'M-20 {y} C-8 {y+3} 8 {y+3} 20 {y}', '#fff', 4) for y in (-24, -13, -2)) + path('M-20 4 C-24 -20 -18 -36 0 -36 C18 -36 24 -20 20 4 Z')
+    o += line('M14 -28 C28 -30 38 -38 42 -50', INK, 15) + line('M14 -28 C28 -30 38 -38 42 -50', '#2f9fd0', 7) + circ(43, -54, 6, '#e8b083', T) + g(path('M-22 0 C-10 -16 12 -14 20 0 C12 12 -10 14 -22 0 Z M18 0 L32 -10 V10 Z', '#ff9d4d', T) + circ(-10, -3, 2.5, INK, ''), 'translate(46,-78) rotate(80) scale(.8)')
+    o += line('M-15 -26 C-24 -20 -22 -8 -10 -10', INK, 12) + line('M-15 -26 C-24 -20 -22 -8 -10 -10', '#2f9fd0', 5) + circ(0, -54, 21, '#e8b083')
+    o += path('M-22 -58 C-22 -84 22 -84 22 -58 C10 -64 -10 -64 -22 -58 Z', '#ffc93f') + path('M-30 -56 C-14 -68 14 -68 30 -56 C14 -58 -14 -58 -30 -56 Z', '#f0a02f', T)
+    return o + line('M-11 -48 C-9 -53 -5 -53 -3 -48 M4 -48 C6 -53 10 -53 12 -48', INK, 3) + path('M-12 -42 C-6 -47 6 -47 13 -42 C6 -40 -6 -40 -12 -42 Z', '#e8e2f5', T) + path('M-5 -39 H6 C5 -33 -4 -33 -5 -39 Z', '#c8323f', '')
+def girl():
+    o = path('M-24 4 L-13 -34 H13 L24 4 Z', '#2f4a9c') + ''.join(line(f'M{-a} {y} H{a}', c, 4) for a, y, c in [(20, -3, '#ff5a4d'), (18, -9, '#ffd34d'), (17, -15, '#4bd0a0')]) + path('M-24 4 L-13 -34 H13 L24 4 Z')
+    for s in (-1, 1): o += line(f'M{s*13} -28 C{s*26} -32 {s*32} -44 {s*35} -56', INK, 14) + line(f'M{s*13} -28 C{s*26} -32 {s*32} -44 {s*35} -56', '#2f4a9c', 6) + line(f'M{s*31} -45 L{s*35} -56', '#ff5a4d', 6) + circ(s * 36, -60, 6, '#ffd2a8', T)
+    o += path('M-23 -40 C-28 -84 28 -84 23 -40 Z', '#3a2440') + circ(0, -53, 20, '#ffd2a8') + path('M-20 -56 C-18 -74 18 -74 20 -56 C8 -62 -8 -62 -20 -56 Z', '#3a2440', T)
+    o += path('M-24 -62 C-26 -88 26 -88 24 -62 C10 -72 -10 -72 -24 -62 Z', '#e2413f') + ''.join(circ(x, y, 3, c, '') for x, y, c in [(-14, -73, '#ffd34d'), (-5, -77, '#fff'), (5, -77, '#4bd0a0'), (14, -73, '#ffd34d')]) + circ(-24, -58, 4, '#ffd34d', T) + circ(24, -58, 4, '#ffd34d', T)
+    return o + line('M-11 -50 C-9 -55 -5 -55 -3 -50 M4 -50 C6 -55 10 -55 12 -50', INK, 3) + path('M-5 -44 H7 C6 -36 -4 -36 -5 -44 Z', '#c8323f', T) + ell(-13, -44, 4, 3, '#ff8f7f', '') + ell(14, -44, 4, 3, '#ff8f7f', '')
+
 def parcel():
     wing = path('M34 -6 C50 -34 74 -30 76 -18 C80 -10 74 -6 70 -4 C74 4 64 8 60 6 C58 14 44 12 34 8 Z', '#fff') + line('M46 -8 C54 -18 62 -20 68 -17 M46 0 C52 -4 58 -5 62 -4', '#b9c6ea', 3)
     o = wing + g(wing, 'scale(-1,1)') + rect(-36, -30, 72, 64, '#e2a05a', 6) + '<path d="M-33 8 H33 V28 Q33 31 30 31 H-30 Q-33 31 -33 28 Z" fill="#c67f41"/>' + rect(-40, -38, 80, 22, '#f0b872', 5)
@@ -159,6 +237,12 @@ def flame(): return path('M44 -15 C20 -24 -6 -14 -46 2 C-8 12 22 22 44 15 Z', '#
 def lantern():
     return '<radialGradient id="l"><stop offset="0" stop-color="#ffc46b" stop-opacity=".55"/><stop offset="1" stop-color="#ffb05a" stop-opacity="0"/></radialGradient><circle r="58" fill="url(#l)"/>' \
         '<path d="M-14 22 C-24 6 -26 -20 -16 -30 C-6 -36 6 -36 16 -30 C26 -20 24 6 14 22 Z" fill="#ff9f4d"/><path d="M-6 22 C-12 2 -12 -20 -6 -33 H6 C12 -20 12 2 6 22 Z" fill="#ffd27a"/><rect x="-14" y="20" width="28" height="5" rx="2" fill="#c9603f"/>'
+
+def carp():
+    return '<radialGradient id="l"><stop offset="0" stop-color="#ffc46b" stop-opacity=".5"/><stop offset="1" stop-color="#ffb05a" stop-opacity="0"/></radialGradient><circle r="60" fill="url(#l)"/>' \
+        '<path d="M20 0 L44 -20 C40 -6 40 6 44 20 Z" fill="#ffc93f"/><path d="M-34 2 C-24 -24 8 -24 26 0 C8 22 -24 22 -34 2 Z" fill="#ff7a4d"/><path d="M-4 -17 L10 -32 L14 -12 Z" fill="#ffc93f"/><path d="M-12 -14 q10 14 0 29 M0 -15 q10 14 0 30 M12 -11 q8 10 0 22" fill="none" stroke="#ffd27a" stroke-width="3"/><circle cx="-22" cy="-3" r="4" fill="#fff"/><circle cx="-23" cy="-3" r="2" fill="#2b1a3d"/>'
+def kite():
+    return '<path d="M0 26 C10 40 -12 50 0 66" fill="none" stroke="#fff0c8" stroke-width="3"/><path d="M0 -36 L28 -6 L0 28 L-28 -6 Z" fill="#4bd0a0"/><path d="M0 -36 L28 -6 H0 Z" fill="#ffd34d"/><path d="M0 28 L-28 -6 H0 Z" fill="#ff5a6d"/><path d="M-7 42 L7 36 L6 46 L-6 38 Z" fill="#ffd34d"/>'
 
 # ---------- nền ----------
 def swirl(x, y, r, color, w, flip=1):
@@ -188,11 +272,36 @@ def sky():
     for x, y, k, c in [(560, 420, 1, '#5a51a8'), (1960, 330, 1.15, '#5a51a8'), (900, 760, .8, '#8a63b5'), (1850, 800, 1.0, '#8a63b5')]:
         o += g(f'<path d="M-170 20 C-200 20 -200 -14 -168 -14 C-160 -50 -100 -58 -80 -30 C-60 -74 20 -74 30 -28 C60 -50 110 -38 110 -8 C160 -14 170 20 140 20 Z" fill="{c}"/>' + swirl(-120, -8, 20, '#8f83d6', 4) + swirl(-24, -18, 28, '#8f83d6', 4, -1) + swirl(76, -4, 18, '#8f83d6', 4), f'translate({x},{y}) scale({k})')
     # núi đá vôi và chùa ở xa nhô lên khỏi mây
-    karst = lambda x, y, k, c, hi: g(f'<path d="M-150 260 C-140 120 -120 40 -84 20 C-60 4 -40 40 -30 90 C-16 -40 10 -110 48 -106 C90 -100 96 20 112 110 C124 80 150 84 160 120 C176 170 180 220 184 260 Z" fill="{c}"/><path d="M18 -40 C26 -70 38 -84 50 -82 M-98 60 C-92 48 -84 42 -76 44" fill="none" stroke="{hi}" stroke-width="7" stroke-linecap="round"/>', f'translate({x},{y}) scale({k})')
     o += karst(1720, 985, .8, '#80509f', '#a873bd') + karst(2130, 960, 1.05, '#74489a', '#9c68b8') + karst(1930, 1040, .7, '#8d5aa8', '#b581c4') + karst(960, 1040, .62, '#80509f', '#a873bd') + karst(330, 1000, .9, '#74489a', '#9c68b8')
     roof = lambda y, w: f'<path d="M{-w-18} {y-6} C{-w} {y-2} {-w+14} {y-18} {-w+20} {y-30} H{w-20} C{w-14} {y-18} {w} {y-2} {w+18} {y-6} L{w-4} {y+8} H{-w+4} Z"/>'
     o += g('<g fill="#5f3a8c">' + ''.join(roof(-i * 52, 62 - i * 9) + f'<rect x="{-36+i*6}" y="{-i*52+4}" width="{72-i*12}" height="34"/>' for i in range(4)) + '<path d="M-5 -184 L0 -226 L5 -184 Z"/></g>' + ''.join(f'<rect x="{x}" y="{-i*52+12}" width="9" height="15" rx="3" fill="#ffc46b"/>' for i in range(4) for x in (-18, 9)), 'translate(1560,1090) scale(.95)')
     return o + bank(1130, 3, '#7e57ad', '#a57fca', 70, 130)
+def night(seed, stops, top=800):
+    rnd = random.Random(seed)
+    o = '<defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1">' + ''.join(f'<stop offset="{a}" stop-color="{c}"/>' for a, c in stops) + '</linearGradient></defs><rect width="2600" height="1400" fill="url(#s)"/>'
+    for _ in range(150): o += f'<circle cx="{rnd.uniform(0,2600):.0f}" cy="{rnd.uniform(0,top):.0f}" r="{rnd.uniform(1.2,3.4):.1f}" fill="#fff" opacity="{rnd.uniform(.3,.9):.2f}"/>'
+    for _ in range(20):
+        x, y, r = rnd.uniform(40, 2560), rnd.uniform(40, top * .9), rnd.uniform(8, 16)
+        o += f'<path d="M{x} {y-r} Q{x} {y} {x+r} {y} Q{x} {y} {x} {y+r} Q{x} {y} {x-r} {y} Q{x} {y} {x} {y-r} Z" fill="#fff0b8"/>'
+    return o
+def puffy(x, y, k, c, hi): return g(f'<path d="M-170 20 C-200 20 -200 -14 -168 -14 C-160 -50 -100 -58 -80 -30 C-60 -74 20 -74 30 -28 C60 -50 110 -38 110 -8 C160 -14 170 20 140 20 Z" fill="{c}"/>' + swirl(-120, -8, 20, hi, 4) + swirl(-24, -18, 28, hi, 4, -1) + swirl(76, -4, 18, hi, 4), f'translate({x},{y}) scale({k})')
+def karst(x, y, k, c, hi): return g(f'<path d="M-150 260 C-140 120 -120 40 -84 20 C-60 4 -40 40 -30 90 C-16 -40 10 -110 48 -106 C90 -100 96 20 112 110 C124 80 150 84 160 120 C176 170 180 220 184 260 Z" fill="{c}"/><path d="M18 -40 C26 -70 38 -84 50 -82 M-98 60 C-92 48 -84 42 -76 44" fill="none" stroke="{hi}" stroke-width="7" stroke-linecap="round"/>', f'translate({x},{y}) scale({k})')
+def sky_sea():
+    o = night(12, [(0, '#0b2350'), (.4, '#12507f'), (.68, '#1f8a99'), (.86, '#7fd0b4'), (1, '#ffe6a8')])
+    o += '<radialGradient id="m"><stop offset=".3" stop-color="#8ff0e0" stop-opacity=".5"/><stop offset="1" stop-color="#8ff0e0" stop-opacity="0"/></radialGradient><circle cx="1010" cy="430" r="290" fill="url(#m)"/><path d="M1060 320 A130 130 0 1 0 1130 480 A104 104 0 1 1 1060 320 Z" fill="#ffeebb"/>'
+    for a in [(500, 520, .9, '#1c5f8c', '#4a97b8'), (1620, 380, 1.1, '#1c5f8c', '#4a97b8'), (2080, 640, .8, '#2b87a0', '#6cc0c4'), (1300, 300, .7, '#174f7d', '#3f86ac')]: o += puffy(*a)
+    for a in [(380, 960, 1.05, '#1d6d86', '#55aab4'), (760, 1030, .75, '#2a8294', '#6cc0c4'), (1180, 1050, .6, '#1d6d86', '#55aab4'), (1720, 1000, .85, '#2a8294', '#6cc0c4'), (2060, 950, 1.1, '#1d6d86', '#55aab4'), (2360, 1000, .9, '#2a8294', '#6cc0c4')]: o += karst(*a)
+    junk = lambda x, y, k: g('<g fill="#124a68"><path d="M-60 0 H64 C58 26 44 34 30 34 H-34 C-48 34 -56 20 -60 0 Z"/><path d="M4 -8 V-128 C52 -108 60 -50 54 -14 Z"/><path d="M-6 -8 V-104 C-44 -80 -50 -40 -48 -12 Z"/></g><path d="M8 -92 L46 -74 M8 -58 L54 -46 M-8 -72 L-38 -56" stroke="#2f7f96" stroke-width="4"/><circle cx="-44" cy="8" r="5" fill="#ffc46b"/><circle cx="48" cy="8" r="5" fill="#ffc46b"/>', f'translate({x},{y}) scale({k})')
+    return o + junk(960, 1085, 1) + junk(1510, 1080, .75) + bank(1130, 3, '#2a93a4', '#7fd6d0', 70, 130)
+def sky_dusk():
+    o = night(31, [(0, '#35185c'), (.35, '#7a2f7d'), (.62, '#d4526f'), (.8, '#ff9460'), (1, '#ffdc8a')], 620)
+    o += '<radialGradient id="m"><stop offset=".4" stop-color="#ffd27a" stop-opacity=".65"/><stop offset="1" stop-color="#ffb05a" stop-opacity="0"/></radialGradient><circle cx="1150" cy="1000" r="420" fill="url(#m)"/><circle cx="1150" cy="1000" r="210" fill="#ffe9a0"/>'
+    for a in [(520, 380, 1, '#8f3f8a', '#c272ae'), (1900, 520, 1.1, '#b54a80', '#e487a6'), (1500, 250, .8, '#6d2f7c', '#a55da6'), (820, 700, .8, '#dd6a78', '#ffa29a')]: o += puffy(*a)
+    ridge = lambda pts, c: f'<path d="M-20 1400 V{pts[0]} ' + ' '.join(f'L{-20 + (i + 1) * 2640 / (len(pts) - 1):.0f} {y}' for i, y in enumerate(pts[1:])) + f' V1400 Z" fill="{c}" stroke="{c}" stroke-width="40" stroke-linejoin="round"/>'
+    o += ridge([930, 860, 960, 820, 940, 1060, 1000, 1080, 960, 850, 930, 800, 900], '#c4527c') + ridge([1010, 1060, 940, 1040, 1100, 1070, 1130, 1060, 1100, 980, 1050, 940, 1020], '#93397a')
+    o += ''.join(line(f'M{x} {y} q{w/2} {-h} {w} 0', '#c9628f', 5) for x, y, w, h in [(410, 1040, 150, 26), (380, 1075, 210, 26), (1830, 1060, 170, 26), (1800, 1095, 230, 26), (2210, 1020, 160, 26), (2190, 1055, 220, 26)])
+    huts = lambda x, y, k: g('<g fill="#57246b"><path d="M-48 -30 L-28 -66 H28 L48 -30 Z"/><rect x="-32" y="-34" width="64" height="28"/><path d="M-28 -8 V22 M28 -8 V22 M0 -8 V22" stroke="#57246b" stroke-width="7"/></g><rect x="-18" y="-26" width="11" height="14" fill="#ffd27a"/><rect x="8" y="-26" width="11" height="14" fill="#ffd27a"/>', f'translate({x},{y}) scale({k})')
+    return o + huts(1580, 1078, 1) + huts(1690, 1085, .75) + huts(700, 1090, .8) + bank(1130, 3, '#a8447c', '#e08098', 70, 130)
 def clouds_mid(): return bank(150, 8, '#a868b4', '#d29ad0', 70, 120, 2600, 420)
 def clouds_front(): return bank(140, 21, '#e58aa8', '#ffc0c0', 60, 115, 2600, 360)
 
@@ -216,6 +325,13 @@ def icon_lock(): return line('M-15 -4 V-16 A15 15 0 0 1 15 -16 V-4', INK, 9) + r
 def centered(fn, w, h, cx=.5, cy=.5): return lambda: (w, h, f'<g transform="translate({w*cx},{h*cy})">{fn()}</g>')
 SPRITES = {  # tên: (hàm, tỉ lệ xuất)
     'sky': (lambda: (2600, 1400, sky()), 1.5), 'clouds_mid': (lambda: (2600, 420, clouds_mid()), 1.2), 'clouds_front': (lambda: (2600, 360, clouds_front()), 1.2),
+    'sky_sea': (lambda: (2600, 1400, sky_sea()), 1.5), 'clouds_mid_sea': (lambda: (2600, 420, bank(150, 8, '#1f7391', '#5fc0c8', 70, 120, 2600, 420)), 1.2), 'clouds_front_sea': (lambda: (2600, 360, bank(140, 21, '#175a80', '#4aa6bc', 60, 115, 2600, 360)), 1.2),
+    'sky_dusk': (lambda: (2600, 1400, sky_dusk()), 1.5), 'clouds_mid_dusk': (lambda: (2600, 420, bank(150, 8, '#d9607c', '#ffa59a', 70, 120, 2600, 420)), 1.2), 'clouds_front_dusk': (lambda: (2600, 360, bank(140, 21, '#ff9a76', '#ffd3a0', 60, 115, 2600, 360)), 1.2),
+    'planet_sea': (centered(planet_sea, 580, 580), 2), 'planet_highland': (centered(planet_highland, 560, 560), 2),
+    'planet_giant': (centered(planet_giant, 640, 640), 2), 'planet_giant_angry': (centered(lambda: planet_giant(True), 640, 640), 2),
+    'planet_lava': (centered(planet_lava, 520, 520), 2), 'planet_lava_angry': (centered(lambda: planet_lava(True), 520, 520), 2),
+    'planet_ice': (centered(planet_ice, 480, 480), 2), 'planet_ice_angry': (centered(lambda: planet_ice(True), 480, 480), 2),
+    'fisher': (centered(fisher, 150, 230), 3), 'girl': (centered(girl, 130, 220), 3), 'carp': (centered(carp, 120, 120), 3), 'kite': (centered(kite, 80, 150), 3),
     'planet_home': (centered(planet_home, 680, 680), 2), 'planet_target': (centered(planet_target, 600, 600), 2),
     'rider_normal': (centered(lambda: rider('normal'), 260, 220, .55, .58), 3), 'rider_happy': (centered(lambda: rider('happy'), 260, 220, .55, .58), 3), 'rider_scared': (centered(lambda: rider('scared'), 260, 220, .55, .58), 3),
     'granny': (centered(granny, 130, 220), 3), 'parcel': (centered(parcel, 170, 140, .5, .55), 3), 'pin': (centered(pin, 120, 130), 3),

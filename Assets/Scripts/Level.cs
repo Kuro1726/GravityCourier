@@ -30,16 +30,16 @@ namespace GravityCourier
                 new Planet(5.9f, 1f, 1.4f, 10f))
                 .With(new Vector2(-1.45f, -0.52f), new Vector2(0.23f, -0.11f), new Vector2(1.90f, 0.29f)),
             new Level("Người khổng lồ chắn đường",
-                new Planet(-7.5f, 0f, 0.9f, 6f),
-                new Planet(7.5f, 0f, 0.8f, 6f),
-                new Planet(0f, 0f, 1.6f, 28f))
-                .With(new Vector2(-3.91f, 3.88f), new Vector2(-0.06f, 4.98f), new Vector2(3.79f, 3.73f)),
+                new Planet(-7f, -0.6f, 1.35f, 10f),
+                new Planet(7f, -0.4f, 1.2f, 9f),
+                new Planet(0f, -1.1f, 2.1f, 30f))
+                .With(new Vector2(-2.6f, 1.4f), new Vector2(0.18f, 1.85f), new Vector2(2.83f, 1.42f)),
             new Level("Khe hẹp",
-                new Planet(-7.5f, -3f, 0.9f, 6f),
-                new Planet(7f, 3f, 0.7f, 6f),
-                new Planet(-1.5f, 1.8f, 1.2f, 18f),
-                new Planet(2.5f, -2f, 1.3f, 20f))
-                .With(new Vector2(-3.30f, -2.09f), new Vector2(0.88f, 0.73f), new Vector2(4.08f, 3.61f)),
+                new Planet(-7f, -1.9f, 1.35f, 10f),
+                new Planet(7f, 1.2f, 1.15f, 9f),
+                new Planet(-1.9f, 2f, 1.4f, 16f),
+                new Planet(2.4f, -2.2f, 1.5f, 18f))
+                .With(new Vector2(-2.71f, -1.75f), new Vector2(-0.3f, -0.59f), new Vector2(2.48f, 0.7f)),
         };
     }
 }

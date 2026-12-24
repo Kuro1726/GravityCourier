@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace GravityCourier
 {
-    /// Phần nhìn của màn 1: trời đêm, hai hành tinh phố nhỏ, bưu tá đi xe máy bay.
+    /// Phần nhìn của một màn: trời, mây, hành tinh, người nhận và bưu tá đi xe máy bay.
     /// Chỉ hiển thị; luật chơi và vật lý vẫn nằm ở Game và GravitySim.
     public sealed class ToonStage : MonoBehaviour
     {
@@ -14,16 +14,45 @@ namespace GravityCourier
 
         enum Ride { Parked, Flying, Landed, Crashed, Drifting }
 
+        /// Bộ tranh của từng màn. Hành tinh xếp cùng thứ tự với Level.Planets.
+        class Theme
+        {
+            public string Suffix = "", Ambient, Recipient;
+            public string[] Planets;
+            public float RecipientAngle;
+            public Color SkyTop;
+        }
+
+        static readonly Theme[] Themes =
+        {
+            new Theme { Ambient = "lantern", Recipient = "granny", RecipientAngle = -29f, SkyTop = new Color32(27, 33, 96, 255),
+                Planets = new[] { "planet_home", "planet_target" } },
+            new Theme { Suffix = "_sea", Ambient = "carp", Recipient = "fisher", RecipientAngle = -32f, SkyTop = new Color32(11, 35, 80, 255),
+                Planets = new[] { "planet_home", "planet_sea", "planet_giant" } },
+            new Theme { Suffix = "_dusk", Ambient = "kite", Recipient = "girl", RecipientAngle = -32f, SkyTop = new Color32(53, 24, 92, 255),
+                Planets = new[] { "planet_home", "planet_highland", "planet_lava", "planet_ice" } },
+        };
+
+        // bán kính hành tinh trong tranh, tính theo đơn vị Unity ở tỉ lệ 1
+        static readonly Dictionary<string, float> DrawnRadius = new Dictionary<string, float>
+        {
+            ["planet_home"] = 1.6f, ["planet_target"] = 1.4f, ["planet_sea"] = 1.2f, ["planet_highland"] = 1.15f,
+            ["planet_giant"] = 2.1f, ["planet_lava"] = 1.4f, ["planet_ice"] = 1.5f,
+        };
+
         class Puff { public SpriteRenderer Renderer; public float Age; public Vector2 Velocity; }
         class Lantern { public Transform Transform; public float Speed, Phase, X; }
 
         readonly List<Puff> puffs = new List<Puff>();
         readonly List<Lantern> lanterns = new List<Lantern>();
         readonly List<SpriteRenderer> aimDots = new List<SpriteRenderer>();
-        Transform rider, granny, pin, cloudsMid, cloudsFront;
+        Transform rider, recipient, pin, cloudsMid, cloudsFront;
         SpriteRenderer body, flame;
         Sprite normal, happy, scared, puffSprite;
+        SpriteRenderer[] planets;
         Level level;
+        Theme theme;
+        int angry;   // hành tinh vừa bị đâm, -1 nếu không có
         Ride ride;
         Vector2 center, surfaceUp;       // vị trí logic và hướng đứng trên mặt đất
         Vector2 heading = Vector2.right;
@@ -33,23 +62,27 @@ namespace GravityCourier
 
         public static Sprite Load(string name) => Resources.Load<Sprite>("Toon/" + name);
 
-        public void Init(Level first)
+        public Color SkyColor => theme.SkyTop;
+
+        public void Init(int index)
         {
-            level = first;
+            level = Level.All[index];
+            theme = Themes[index];
+            angry = -1;
             normal = Load("rider_normal");
             happy = Load("rider_happy");
             scared = Load("rider_scared");
             puffSprite = Load("puff");
 
-            Add("Sky", "sky", Vector2.zero, 1f, -20);
-            cloudsMid = Add("CloudsMid", "clouds_mid", new Vector2(0f, -5f), 1f, -12).transform;
-            cloudsFront = Add("CloudsFront", "clouds_front", new Vector2(0f, -5.7f), 1f, -10).transform;
+            Add("Sky", "sky" + theme.Suffix, Vector2.zero, 1f, -20);
+            cloudsMid = Add("CloudsMid", "clouds_mid" + theme.Suffix, new Vector2(0f, -5f), 1f, -12).transform;
+            cloudsFront = Add("CloudsFront", "clouds_front" + theme.Suffix, new Vector2(0f, -5.7f), 1f, -10).transform;
 
             var random = new System.Random(4);
             for (int i = 0; i < 11; i++)
             {
                 float size = 0.45f + (float)random.NextDouble() * 0.55f;
-                var item = Add("Lantern", "lantern", Vector2.zero, size, -15);
+                var item = Add("Ambient", theme.Ambient, Vector2.zero, size, -15);
                 item.color = new Color(1f, 1f, 1f, 0.55f + size * 0.4f);
                 lanterns.Add(new Lantern
                 {
@@ -60,10 +93,10 @@ namespace GravityCourier
                 });
             }
 
-            Planet home = level.Planets[level.StartIndex], target = level.Planets[level.TargetIndex];
-            Add("Home", "planet_home", home.Position, 1f, 1);
-            Add("Target", "planet_target", target.Position, 1f, 1);
-            granny = Add("Granny", "granny", Vector2.zero, 0.8f, 2).transform;
+            planets = new SpriteRenderer[level.Planets.Length];
+            for (int i = 0; i < planets.Length; i++)
+                planets[i] = Add("Planet", theme.Planets[i], level.Planets[i].Position, PlanetScale(i), 1);
+            recipient = Add("Recipient", theme.Recipient, Vector2.zero, 0.8f, 2).transform;
             pin = Add("Pin", "pin", Vector2.zero, 0.8f, 6).transform;
 
             rider = new GameObject("Rider").transform;
@@ -77,9 +110,19 @@ namespace GravityCourier
             body.transform.localPosition = new Vector3(-0.13f, 0.176f, 0f);
         }
 
+        float PlanetScale(int i) => level.Planets[i].Radius / DrawnRadius[theme.Planets[i]];
+
+        public GameObject[] CreatePackages()
+        {
+            var packages = new GameObject[level.Packages.Length];
+            for (int i = 0; i < packages.Length; i++) packages[i] = Add("Package", "parcel", level.Packages[i], 1f, 3).gameObject;
+            return packages;
+        }
+
         /// Đứng chờ trên hành tinh xuất phát, đuôi chạm đất, mũi xe chĩa về hướng sẽ phóng.
         public void Park(Vector2 direction)
         {
+            Calm();
             ride = Ride.Parked;
             surfaceUp = direction.normalized;
             center = level.Planets[level.StartIndex].Position;
@@ -122,7 +165,27 @@ namespace GravityCourier
                 ride = result == FlightResult.Crashed ? Ride.Crashed : Ride.Drifting;
                 center = position;
                 body.sprite = scared;
+                if (result == FlightResult.Crashed) WakeUp(position);
             }
+        }
+
+        /// Hành tinh chắn đường bị đâm thì tỉnh dậy cáu kỉnh.
+        void WakeUp(Vector2 position)
+        {
+            for (int i = 0; i < planets.Length; i++)
+            {
+                if (i == level.StartIndex || i == level.TargetIndex) continue;
+                if (Vector2.Distance(position, level.Planets[i].Position) > level.Planets[i].Radius + 0.5f) continue;
+                angry = i;
+                planets[i].sprite = Load(theme.Planets[i] + "_angry");
+            }
+        }
+
+        void Calm()
+        {
+            if (angry < 0) return;
+            planets[angry].sprite = Load(theme.Planets[angry]);
+            angry = -1;
         }
 
         public void ShowAim(List<Vector3> path)
@@ -167,13 +230,22 @@ namespace GravityCourier
                 lantern.Transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(time * 0.8f + lantern.Phase) * 7f);
             }
 
-            // Bà cụ nhún nhảy chờ thư, giao được thì nhảy cao hơn.
+            // Hành tinh ngủ thì đung đưa thở nhẹ, cáu thì rung bần bật.
+            for (int i = 0; i < planets.Length; i++)
+            {
+                if (i == level.StartIndex || i == level.TargetIndex) continue;
+                float sway = i == angry ? Mathf.Sin(time * 40f) * 2.5f : Mathf.Sin(time * 0.9f + i) * 2f;
+                planets[i].transform.localRotation = Quaternion.Euler(0f, 0f, sway);
+                planets[i].transform.localScale = Vector3.one * (PlanetScale(i) * (1f + Mathf.Sin(time * 1.6f + i) * 0.008f));
+            }
+
+            // Người nhận nhún nhảy chờ thư, giao được thì nhảy cao hơn.
             Planet target = level.Planets[level.TargetIndex];
             bool cheering = ride == Ride.Landed;
-            Vector2 up = Quaternion.Euler(0f, 0f, -29f) * Vector2.up;
+            Vector2 up = Quaternion.Euler(0f, 0f, theme.RecipientAngle) * Vector2.up;
             float hop = Mathf.Abs(Mathf.Sin(time * (cheering ? 8f : 3f))) * (cheering ? 0.22f : 0.06f);
-            granny.localPosition = target.Position + up * (target.Radius + hop);
-            granny.localRotation = Quaternion.Euler(0f, 0f, -29f + Mathf.Sin(time * 3f) * 3f);
+            recipient.localPosition = target.Position + up * (target.Radius + hop);
+            recipient.localRotation = Quaternion.Euler(0f, 0f, theme.RecipientAngle + Mathf.Sin(time * 3f) * 3f);
             pin.localPosition = target.Position + new Vector2(-0.12f, target.Radius + 1.75f + Mathf.Sin(time * 3.5f) * 0.12f);
             pin.localScale = Vector3.one * (cheering ? 0f : 0.8f);
         }

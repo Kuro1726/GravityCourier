@@ -19,14 +19,12 @@ namespace GravityCourier
         Vector3 home;
         float shake;
 
-        public void Init(Sprite glow, Camera camera)
+        public void Init(Sprite particle, Camera camera)
         {
-            sprite = glow;
+            sprite = particle;
             view = camera;
             home = camera.transform.position;
         }
-
-        public void SetSprite(Sprite particle) => sprite = particle;
 
         public void Burst(Vector2 at, Color color, int count, float speed)
         {

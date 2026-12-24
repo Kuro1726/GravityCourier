@@ -10,11 +10,11 @@ namespace GravityCourier.EditorTools
         {
             if (!assetPath.Contains("Resources/Toon/")) return;
             string name = System.IO.Path.GetFileNameWithoutExtension(assetPath);
-            bool backdrop = name == "sky" || name.StartsWith("clouds");
+            bool backdrop = name.StartsWith("sky") || name.StartsWith("clouds");
             var importer = (TextureImporter)assetImporter;
             importer.textureType = TextureImporterType.Sprite;
             importer.spriteImportMode = SpriteImportMode.Single;
-            importer.spritePixelsPerUnit = name == "sky" ? 150 : name.StartsWith("clouds") ? 120
+            importer.spritePixelsPerUnit = name.StartsWith("sky") ? 150 : name.StartsWith("clouds") ? 120
                 : name.StartsWith("planet") || name.StartsWith("star") || name == "puff" || name == "lantern" ? 200 : 300;
             importer.alphaIsTransparency = true;
             importer.mipmapEnabled = true;
