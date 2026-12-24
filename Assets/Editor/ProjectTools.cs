@@ -31,16 +31,19 @@ namespace GravityCourier.EditorTools
             var report = new StringBuilder("LEVEL_REPORT\n");
             foreach (Level level in Level.All)
             {
-                int wins = 0, total = 0;
+                int wins = 0, perfect = 0, total = 0;
+                int all = (1 << level.Packages.Length) - 1;
                 for (int angle = 0; angle < 360; angle++)
                 for (float speed = GravitySim.MinLaunch; speed <= GravitySim.MaxLaunch; speed += 0.1f)
                 {
                     float radians = angle * Mathf.Deg2Rad;
                     var launch = new Vector2(Mathf.Cos(radians), Mathf.Sin(radians)) * speed;
                     total++;
-                    if (GravitySim.Simulate(level, launch) == FlightResult.Delivered) wins++;
+                    if (GravitySim.Simulate(level, launch, out int collected) != FlightResult.Delivered) continue;
+                    wins++;
+                    if (collected == all) perfect++;
                 }
-                report.AppendLine($"LEVEL {level.Name}: {wins}/{total} = {(float)wins / total:P2}");
+                report.AppendLine($"LEVEL {level.Name}: {wins}/{total} = {(float)wins / total:P2}, đủ bưu kiện: {perfect} = {(float)perfect / total:P2}");
             }
             Debug.Log(report.ToString());
         }

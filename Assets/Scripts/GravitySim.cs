@@ -28,6 +28,24 @@ namespace GravityCourier
         public const float MaxFlightTime = 20f;
         public const float MinLaunch = 2f;
         public const float MaxLaunch = 9f;
+        public const float PackageRadius = 0.45f;
+
+        /// Đánh dấu (theo bit) những bưu kiện mà bưu tá đang chạm vào.
+        public static int Collect(Level level, Vector2 position, int collected)
+        {
+            float touch = PackageRadius + CourierRadius;
+            for (int i = 0; i < level.Packages.Length; i++)
+                if ((level.Packages[i] - position).sqrMagnitude <= touch * touch)
+                    collected |= 1 << i;
+            return collected;
+        }
+
+        public static int Count(int collected)
+        {
+            int count = 0;
+            for (; collected != 0; collected >>= 1) count += collected & 1;
+            return count;
+        }
 
         public static FlightResult Advance(Level level, ref Vector2 position, ref Vector2 velocity, Vector2 thrust)
         {
@@ -61,13 +79,15 @@ namespace GravityCourier
             return start.Position + direction.normalized * (start.Radius + CourierRadius + 0.02f);
         }
 
-        public static FlightResult Simulate(Level level, Vector2 launchVelocity)
+        public static FlightResult Simulate(Level level, Vector2 launchVelocity, out int collected)
         {
+            collected = 0;
             Vector2 position = LaunchPosition(level, launchVelocity);
             Vector2 velocity = launchVelocity;
             for (float time = 0f; time < MaxFlightTime; time += Step)
             {
                 FlightResult result = Advance(level, ref position, ref velocity, Vector2.zero);
+                collected = Collect(level, position, collected);
                 if (result != FlightResult.Flying) return result;
             }
             return FlightResult.Lost;

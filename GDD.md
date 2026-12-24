@@ -4,7 +4,7 @@
 
 **Vòng chơi:** ngắm (kéo chuột) → phóng → chỉnh bằng phản lực (ít nhiên liệu) → giao được hoặc rơi → thử lại.
 
-**Thắng:** chạm hành tinh có vòng vàng. **Thua:** đâm hành tinh khác, bay ra ngoài, hoặc bay quá 20 giây.
+**Thắng:** chạm hành tinh có vòng vàng. **Hoàn hảo:** giao được và nhặt đủ 3 bưu kiện trên đường bay. **Thua:** đâm hành tinh khác, bay ra ngoài, hoặc bay quá 20 giây.
 
 **Điều khiển:** giữ chuột trái và kéo từ bưu tá để ngắm, thả để phóng. A/D hoặc mũi tên: phản lực trái/phải
 so với hướng bay. R: chơi lại. N: màn kế (sau khi thắng).

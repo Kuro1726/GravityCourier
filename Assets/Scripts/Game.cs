@@ -22,14 +22,17 @@ namespace GravityCourier
         bool dragging;
         Vector2 dragStart;
         Transform courier;
+        GameObject[] packages;
+        int collected;
         LineRenderer aimLine;
-        Sprite circle;
+        Sprite circle, square;
         Camera view;
 
         void Awake()
         {
             view = Camera.main;
             circle = CreateCircleSprite(128);
+            square = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 4);
             courier = CreateCircle("Courier", Vector2.zero, GravitySim.CourierRadius, Color.white, 3).transform;
             aimLine = new GameObject("AimLine").AddComponent<LineRenderer>();
             aimLine.material = new Material(Shader.Find("Sprites/Default"));
@@ -56,6 +59,20 @@ namespace GravityCourier
                     : new Color(0.75f, 0.35f, 0.35f);
                 levelObjects.Add(CreateCircle("Planet", planet.Position, planet.Radius, color, 1));
             }
+
+            packages = new GameObject[level.Packages.Length];
+            for (int i = 0; i < packages.Length; i++)
+            {
+                var box = new GameObject("Package");
+                box.transform.position = level.Packages[i];
+                box.transform.localScale = Vector3.one * (GravitySim.PackageRadius * 1.2f);
+                var renderer = box.AddComponent<SpriteRenderer>();
+                renderer.sprite = square;
+                renderer.color = new Color(0.85f, 0.6f, 0.35f);
+                renderer.sortingOrder = 1;
+                packages[i] = box;
+                levelObjects.Add(box);
+            }
             ResetShot();
         }
 
@@ -64,6 +81,8 @@ namespace GravityCourier
             state = State.Aiming;
             dragging = false;
             fuel = MaxFuel;
+            collected = 0;
+            foreach (GameObject box in packages) box.SetActive(true);
             flightTime = accumulator = 0f;
             aimLine.positionCount = 0;
             Vector2 toTarget = level.Planets[level.TargetIndex].Position - level.Planets[level.StartIndex].Position;
@@ -142,6 +161,8 @@ namespace GravityCourier
 
                 result = GravitySim.Advance(level, ref position, ref velocity, thrust);
                 flightTime += GravitySim.Step;
+                collected = GravitySim.Collect(level, position, collected);
+                for (int i = 0; i < packages.Length; i++) packages[i].SetActive((collected & (1 << i)) == 0);
                 if (result == FlightResult.Flying && flightTime >= GravitySim.MaxFlightTime) result = FlightResult.Lost;
                 if (result != FlightResult.Flying) state = State.Ended;
             }
@@ -154,13 +175,16 @@ namespace GravityCourier
             float line = GUI.skin.label.fontSize * 1.6f;
             GUI.Label(new Rect(16, 10, Screen.width, line), $"Màn {levelIndex + 1}/{Level.All.Length}: {level.Name}");
             GUI.Label(new Rect(16, 10 + line, Screen.width, line), $"Nhiên liệu: {fuel / MaxFuel:P0}");
+            GUI.Label(new Rect(16, 10 + line * 2, Screen.width, line), $"Bưu kiện: {GravitySim.Count(collected)}/{level.Packages.Length}");
             GUI.Label(new Rect(16, Screen.height - line - 8, Screen.width, line), "Kéo chuột để ngắm, thả để phóng | A/D: phản lực | R: chơi lại");
 
             if (state != State.Ended) return;
-            string message = result == FlightResult.Delivered ? "Đã giao hàng! Nhấn N để sang màn kế"
+            string message = result == FlightResult.Delivered ? (GravitySim.Count(collected) == level.Packages.Length
+                    ? "Hoàn hảo, đủ hàng! Nhấn N để sang màn kế"
+                    : "Đã giao, còn sót hàng. R: thử lại | N: màn kế")
                 : result == FlightResult.Crashed ? "Rơi mất hàng rồi. Nhấn R"
                 : "Lạc trong vũ trụ. Nhấn R";
-            GUI.Label(new Rect(16, 10 + line * 2, Screen.width, line), message);
+            GUI.Label(new Rect(16, 10 + line * 3, Screen.width, line), message);
         }
 
         GameObject CreateCircle(string name, Vector2 at, float radius, Color color, int order)
