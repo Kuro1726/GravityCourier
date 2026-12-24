@@ -12,7 +12,10 @@ namespace GravityCourier
         VisualElement fuelFill;
         Label levelLabel;
         Image[] packageIcons;
-        Sprite starSprite, packageSprite, parcelSprite;
+        Image[] buttonIcons;
+        Sprite starSprite, packageSprite, parcelSprite, toonStar, toonStarEmpty;
+        Font classicFont, toonFont;
+        bool toon;
 
         public PanelSettings Settings => settings;
 
@@ -21,7 +24,11 @@ namespace GravityCourier
             game = owner;
             starSprite = Art.Star();
             packageSprite = Art.Package();
-            parcelSprite = ToonArt.Parcel();
+            parcelSprite = ToonStage.Load("parcel");
+            toonStar = ToonStage.Load("star");
+            toonStarEmpty = ToonStage.Load("star_empty");
+            classicFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            toonFont = Resources.Load<Font>("Toon/Nunito-Black");
 
             settings = ScriptableObject.CreateInstance<PanelSettings>();
             settings.themeStyleSheet = Resources.Load<ThemeStyleSheet>("UITheme");
@@ -37,7 +44,6 @@ namespace GravityCourier
 
             root = document.rootVisualElement;
             root.styleSheets.Add(Resources.Load<StyleSheet>("GameUI"));
-            root.style.unityFontDefinition = new StyleFontDefinition(Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"));
             root.pickingMode = PickingMode.Ignore;
 
             BuildHud();
@@ -62,8 +68,11 @@ namespace GravityCourier
         public void ShowHint(bool visible) => hint.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
 
         /// Đổi phong cách của cả giao diện theo màn đang nạp.
-        public void SetToon(bool toon)
+        public void SetToon(bool on)
         {
+            toon = on;
+            root.style.unityFontDefinition = new StyleFontDefinition(toon ? toonFont : classicFont);
+            foreach (Image icon in buttonIcons) icon.tintColor = toon ? new Color(0.169f, 0.102f, 0.239f) : Color.white;
             root.EnableInClassList("toon", toon);
             foreach (Image icon in packageIcons) icon.sprite = toon ? parcelSprite : packageSprite;
         }
@@ -78,8 +87,8 @@ namespace GravityCourier
         public void ShowMenu()
         {
             hud.style.display = DisplayStyle.None;
-            VisualElement screen = NewScreen(true);
-            Text(screen, "BƯU TÁ TRỌNG LỰC", "title");
+            VisualElement screen = NewScreen(false);
+            Icon(screen, ToonStage.Load("logo"), "logo");
             Text(screen, "Giao hàng giữa các vì sao", "subtitle");
             Button(screen, "CHƠI", () => game.PlayNext(), true);
             Button(screen, "Chọn màn", ShowLevels);
@@ -101,7 +110,7 @@ namespace GravityCourier
                 Text(card, (i + 1).ToString(), "level-number");
                 Text(card, Level.All[i].Name, "level-name");
                 if (Progress.Unlocked(i)) Stars(card, Mathf.Max(0, Progress.Stars(i)), true);
-                else Text(card, "Chưa mở", "level-name");
+                else Icon(card, ToonStage.Load("icon_lock"), "lock");
             }
             Button(screen, "Quay lại", ShowMenu);
         }
@@ -127,7 +136,7 @@ namespace GravityCourier
                 Stars(card, packages, false);
                 Text(card, $"Nhặt được {packages}/3 bưu kiện", "body");
             }
-            else Text(card, result == FlightResult.Crashed ? "Tránh các hành tinh đỏ nhé." : "Thử giảm lực phóng xem sao.", "body");
+            else Text(card, result == FlightResult.Crashed ? "Canh lại góc phóng rồi thử lần nữa nhé." : "Thử giảm lực phóng xem sao.", "body");
 
             VisualElement row = Element(card, "row");
             Button(row, "Chơi lại", () => game.Restart(), !won);
@@ -152,8 +161,11 @@ namespace GravityCourier
             fuelFill = Element(Element(gauge, "fuel"), "fuel-fill");
 
             VisualElement right = Element(bar, "row");
-            Button(right, "R", () => game.Restart()).AddToClassList("button--round");
-            Button(right, "II", () => game.Pause()).AddToClassList("button--round");
+            buttonIcons = new[]
+            {
+                RoundButton(right, "icon_replay", () => game.Restart()),
+                RoundButton(right, "icon_pause", () => game.Pause())
+            };
 
             hint = Text(hud, "Kéo ngược như bắn ná rồi thả  ·  A/D: phản lực  ·  R: chơi lại  ·  Esc: tạm dừng", "hint");
         }
@@ -174,9 +186,10 @@ namespace GravityCourier
             VisualElement row = Element(parent, "row");
             for (int i = 0; i < 3; i++)
             {
-                Image image = Icon(row, starSprite, small ? "star--small" : "star");
+                Sprite art = !toon ? starSprite : i < earned ? toonStar : toonStarEmpty;
+                Image image = Icon(row, art, small ? "star--small" : "star");
                 if (!small && i == 1) image.AddToClassList("star--middle");
-                image.tintColor = i < earned ? new Color(1f, 0.8f, 0.2f) : new Color(0.25f, 0.28f, 0.45f);
+                if (!toon) image.tintColor = i < earned ? new Color(1f, 0.8f, 0.2f) : new Color(0.25f, 0.28f, 0.45f);
             }
         }
 
@@ -202,6 +215,13 @@ namespace GravityCourier
             image.AddToClassList(className);
             parent.Add(image);
             return image;
+        }
+
+        static Image RoundButton(VisualElement parent, string icon, System.Action clicked)
+        {
+            Button button = Button(parent, "", clicked);
+            button.AddToClassList("button--round");
+            return Icon(button, ToonStage.Load(icon), "button-icon");
         }
 
         static Button Button(VisualElement parent, string text, System.Action clicked, bool primary = false)

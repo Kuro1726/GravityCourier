@@ -26,6 +26,8 @@ namespace GravityCourier
             home = camera.transform.position;
         }
 
+        public void SetSprite(Sprite particle) => sprite = particle;
+
         public void Burst(Vector2 at, Color color, int count, float speed)
         {
             for (int i = 0; i < count; i++)

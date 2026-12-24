@@ -26,9 +26,9 @@ namespace GravityCourier
         public static readonly Level[] All =
         {
             new Level("Đơn đầu tiên",
-                new Planet(-7f, -2f, 1.0f, 8f),
-                new Planet(6f, 2f, 0.9f, 8f))
-                .With(new Vector2(-2.44f, -1.35f), new Vector2(0.01f, -0.93f), new Vector2(2.47f, -0.38f)),
+                new Planet(-6.2f, -1.7f, 1.6f, 14f),
+                new Planet(5.9f, 1f, 1.4f, 10f))
+                .With(new Vector2(-1.45f, -0.52f), new Vector2(0.23f, -0.11f), new Vector2(1.90f, 0.29f)),
             new Level("Người khổng lồ chắn đường",
                 new Planet(-7.5f, 0f, 0.9f, 6f),
                 new Planet(7.5f, 0f, 0.8f, 6f),

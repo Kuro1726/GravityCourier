@@ -4,7 +4,9 @@
 .dim { background-color: rgba(5, 7, 20, 0.62); }
 Label { color: rgb(236, 240, 255); margin: 0; padding: 0; }
 
-.title { font-size: 112px; -unity-font-style: bold; color: rgb(255, 204, 64); -unity-text-outline-width: 3px; -unity-text-outline-color: rgb(90, 40, 20); text-shadow: 0 8px 0 rgba(0, 0, 0, 0.45); }
+.logo { width: 840px; height: 368px; margin-bottom: -8px; }
+.lock { width: 64px; height: 80px; }
+.button-icon { width: 52px; height: 52px; }
 .subtitle { font-size: 34px; color: rgb(170, 196, 255); margin-bottom: 56px; }
 .heading { font-size: 60px; -unity-font-style: bold; margin-bottom: 12px; }
 .body { font-size: 30px; color: rgb(180, 190, 225); margin-bottom: 28px; }
@@ -17,12 +19,12 @@ Label { color: rgb(236, 240, 255); margin: 0; padding: 0; }
 .button:active { scale: 0.97 0.97; }
 .button--primary { color: rgb(60, 32, 8); background-color: rgb(255, 199, 50); border-color: rgb(255, 232, 150); }
 .button--primary:hover { background-color: rgb(255, 216, 92); }
-.button--round { min-width: 84px; width: 84px; padding: 0; font-size: 30px; }
+.button--round { min-width: 84px; width: 84px; padding: 0; align-items: center; justify-content: center; }
 
 .level-card { width: 360px; height: 300px; margin: 16px; padding: 20px; align-items: center; justify-content: space-between; -unity-text-align: middle-center; }
 .level-card:disabled { opacity: 0.45; }
 .level-number { font-size: 88px; -unity-font-style: bold; color: rgb(255, 204, 64); }
-.level-name { font-size: 26px; white-space: normal; -unity-text-align: middle-center; }
+.level-name { width: 100%; font-size: 26px; white-space: normal; -unity-text-align: middle-center; }
 
 .topbar { flex-direction: row; justify-content: space-between; align-items: flex-start; padding: 28px 32px; }
 .pill { flex-direction: row; align-items: center; height: 84px; padding: 0 30px; margin-right: 16px; background-color: rgba(20, 25, 52, 0.85); border-width: 2px; border-color: rgba(140, 170, 255, 0.28); border-radius: 42px; }
@@ -36,14 +38,25 @@ Label { color: rgb(236, 240, 255); margin: 0; padding: 0; }
 .fuel-fill { height: 100%; background-color: rgb(90, 200, 255); border-radius: 12px; }
 .hint { position: absolute; bottom: 36px; align-self: center; font-size: 28px; padding: 16px 36px; background-color: rgba(20, 25, 52, 0.8); border-radius: 34px; }
 
-/* Phong cách hoạt hình của màn 1: nền kem, viền mực đậm, đáy dày như nút bấm thật. */
-.toon .pill, .toon .card, .toon .button, .toon .hint { background-color: rgb(255, 244, 224); border-color: rgb(43, 27, 63); border-width: 5px; border-bottom-width: 11px; }
-.toon Label, .toon .button { color: rgb(43, 27, 63); }
+/* Phong cách màn 1: giấy kem, viền mực tím đậm, đáy dày như nút bấm thật. */
+.toon Label, .toon .button { color: rgb(43, 26, 61); -unity-font-style: normal; }
+.toon .pill, .toon .card, .toon .button, .toon .hint { background-color: rgb(255, 246, 226); border-color: rgb(43, 26, 61); border-width: 5px; border-bottom-width: 11px; }
+.toon .pill { height: 88px; border-radius: 28px; }
+.toon .button { height: 92px; border-radius: 28px; font-size: 38px; }
 .toon .button:hover { background-color: rgb(255, 255, 255); }
-.toon .button--primary { background-color: rgb(255, 199, 50); }
-.toon .button--primary:hover { background-color: rgb(255, 218, 100); }
-.toon .title { color: rgb(255, 216, 77); -unity-text-outline-width: 4px; -unity-text-outline-color: rgb(43, 27, 63); text-shadow: 0 10px 0 rgb(43, 27, 63); }
-.toon .subtitle { color: rgb(255, 244, 224); }
-.toon .dim { background-color: rgba(30, 22, 70, 0.45); }
-.toon .fuel { background-color: rgba(43, 27, 63, 0.18); border-width: 3px; border-color: rgb(43, 27, 63); height: 28px; }
-.toon .fuel-fill { background-color: rgb(255, 138, 43); border-radius: 0; }
+.toon .button:active { border-bottom-width: 5px; border-top-width: 11px; scale: 1 1; }
+.toon .button--primary { background-color: rgb(255, 201, 63); font-size: 44px; min-width: 340px; }
+.toon .button--primary:hover { background-color: rgb(255, 219, 110); }
+.toon .button--round { min-width: 88px; width: 88px; height: 88px; margin: 0 0 0 16px; }
+.toon .card { border-width: 7px; border-bottom-width: 16px; border-radius: 44px; }
+.toon .heading { color: rgb(226, 65, 63); font-size: 68px; }
+.toon .screen > .heading { color: rgb(255, 246, 226); -unity-text-outline-width: 2px; -unity-text-outline-color: rgb(43, 26, 61); }
+.toon .body { color: rgb(107, 82, 128); }
+.toon .subtitle { color: rgb(255, 246, 226); font-size: 32px; margin-bottom: 22px; padding: 8px 34px; background-color: rgb(43, 26, 61); border-radius: 30px; }
+.toon .dim { background-color: rgba(32, 22, 82, 0.6); }
+.toon .icon { width: 66px; height: 54px; }
+.toon .level-card { height: 330px; border-radius: 36px; }
+.toon .level-card:disabled { opacity: 1; background-color: rgb(196, 184, 214); }
+.toon .level-number { color: rgb(226, 65, 63); }
+.toon .fuel { background-color: rgb(214, 200, 214); border-width: 4px; border-color: rgb(43, 26, 61); height: 32px; border-radius: 16px; }
+.toon .fuel-fill { background-color: rgb(255, 122, 61); border-radius: 0; }
