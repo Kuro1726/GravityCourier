@@ -10,10 +10,16 @@ namespace GravityCourier
         const float PreviewTime = 1.2f;
         const float DragToSpeed = 3f;
 
-        enum State { Aiming, Flying, Ended }
+        const float ResultDelay = 0.7f;
+
+        enum State { Menu, Aiming, Flying, Ended }
 
         readonly List<GameObject> levelObjects = new List<GameObject>();
         State state;
+        GameUI ui;
+        Effects effects;
+        bool paused, resultShown, hasLaunched;
+        float endedAt;
         FlightResult result;
         int levelIndex;
         Level level;
@@ -25,21 +31,96 @@ namespace GravityCourier
         GameObject[] packages;
         int collected;
         LineRenderer aimLine;
-        Sprite circle, square;
+        Sprite glow, ring, box, star;
+        Sprite[][] planetArt;
+        Transform targetRing;
+        SpriteRenderer flame;
+        TrailRenderer trail;
         Camera view;
 
         void Awake()
         {
             view = Camera.main;
-            circle = CreateCircleSprite(128);
-            square = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 4);
-            courier = CreateCircle("Courier", Vector2.zero, GravitySim.CourierRadius, Color.white, 3).transform;
+            glow = Art.Glow();
+            ring = Art.Ring();
+            box = Art.Package();
+            star = Art.Planet(Color.white, 0);
+            planetArt = new Sprite[Level.All.Length][];
+            CreateStars();
+            CreateCourier();
             aimLine = new GameObject("AimLine").AddComponent<LineRenderer>();
             aimLine.material = new Material(Shader.Find("Sprites/Default"));
             aimLine.startWidth = 0.08f;
             aimLine.endWidth = 0.01f;
+            aimLine.startColor = new Color(0.6f, 0.95f, 1f, 0.9f);
+            aimLine.endColor = new Color(0.6f, 0.95f, 1f, 0f);
             aimLine.sortingOrder = 2;
+            effects = gameObject.AddComponent<Effects>();
+            effects.Init(glow, view);
+            ui = gameObject.AddComponent<GameUI>();
+            ui.Init(this);
             Load(0);
+            ToMenu();
+        }
+
+        public void ToMenu()
+        {
+            Resume();
+            ResetShot();
+            state = State.Menu;
+            ui.ShowMenu();
+        }
+
+        /// Vào màn đầu tiên chưa giao được; xong hết thì chơi lại từ màn 1.
+        public void PlayNext()
+        {
+            int index = 0;
+            while (index < Level.All.Length - 1 && Progress.Stars(index) >= 0) index++;
+            StartLevel(Progress.Stars(index) >= 0 ? 0 : index);
+        }
+
+        public void StartLevel(int index)
+        {
+            Resume();
+            Load(index);
+            ui.ShowGame(index);
+        }
+
+        public void NextLevel() => StartLevel((levelIndex + 1) % Level.All.Length);
+
+        public void Restart()
+        {
+            paused = false;
+            Time.timeScale = 1f;
+            ResetShot();
+            ui.ShowGame(levelIndex);
+        }
+
+        public void Pause()
+        {
+            if (paused || state == State.Menu || resultShown) return;
+            paused = true;
+            dragging = false;
+            aimLine.positionCount = 0;
+            Time.timeScale = 0f;
+            ui.ShowPause();
+        }
+
+        public void Resume()
+        {
+            if (!paused) return;
+            paused = false;
+            Time.timeScale = 1f;
+            ui.ShowGame(levelIndex);
+        }
+
+        public void Quit()
+        {
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
         }
 
         void Load(int index)
@@ -49,36 +130,31 @@ namespace GravityCourier
             foreach (GameObject item in levelObjects) Destroy(item);
             levelObjects.Clear();
 
+            if (planetArt[index] == null) planetArt[index] = new Sprite[level.Planets.Length];
             for (int i = 0; i < level.Planets.Length; i++)
             {
                 Planet planet = level.Planets[i];
+                Color color = i == level.StartIndex ? new Color(0.25f, 0.72f, 0.48f)
+                    : i == level.TargetIndex ? new Color(0.3f, 0.55f, 0.95f)
+                    : new Color(0.8f, 0.36f, 0.3f);
+                if (planetArt[index][i] == null) planetArt[index][i] = Art.Planet(color, index * 5 + i + 1);
+                AddToLevel("Halo", glow, planet.Position, planet.Radius * 3.4f, new Color(color.r, color.g, color.b, 0.45f), 0);
+                AddToLevel("Planet", planetArt[index][i], planet.Position, planet.Radius * 2f, Color.white, 1);
                 if (i == level.TargetIndex)
-                    levelObjects.Add(CreateCircle("Ring", planet.Position, planet.Radius + 0.18f, new Color(1f, 0.8f, 0.2f), 0));
-                Color color = i == level.StartIndex ? new Color(0.3f, 0.75f, 0.5f)
-                    : i == level.TargetIndex ? new Color(0.35f, 0.6f, 0.95f)
-                    : new Color(0.75f, 0.35f, 0.35f);
-                levelObjects.Add(CreateCircle("Planet", planet.Position, planet.Radius, color, 1));
+                    targetRing = AddToLevel("Ring", ring, planet.Position, planet.Radius * 2f + 0.7f, new Color(1f, 0.82f, 0.25f), 2);
             }
 
             packages = new GameObject[level.Packages.Length];
             for (int i = 0; i < packages.Length; i++)
-            {
-                var box = new GameObject("Package");
-                box.transform.position = level.Packages[i];
-                box.transform.localScale = Vector3.one * (GravitySim.PackageRadius * 1.2f);
-                var renderer = box.AddComponent<SpriteRenderer>();
-                renderer.sprite = square;
-                renderer.color = new Color(0.85f, 0.6f, 0.35f);
-                renderer.sortingOrder = 1;
-                packages[i] = box;
-                levelObjects.Add(box);
-            }
+                packages[i] = AddToLevel("Package", box, level.Packages[i], GravitySim.PackageRadius * 1.3f, Color.white, 3).gameObject;
             ResetShot();
         }
 
         void ResetShot()
         {
             state = State.Aiming;
+            resultShown = false;
+            effects.Clear();
             dragging = false;
             fuel = MaxFuel;
             collected = 0;
@@ -87,27 +163,43 @@ namespace GravityCourier
             aimLine.positionCount = 0;
             Vector2 toTarget = level.Planets[level.TargetIndex].Position - level.Planets[level.StartIndex].Position;
             courier.position = GravitySim.LaunchPosition(level, toTarget);
+            Face(toTarget);
+            flame.enabled = false;
+            trail.emitting = false;
+            trail.Clear();
         }
 
         void Update()
         {
             view.orthographicSize = Mathf.Max(6.5f, 11f / view.aspect);
+            Animate();
+            if (state == State.Menu) return;
 
-            if (Input.GetKeyDown(KeyCode.R)) { ResetShot(); return; }
+            if (Input.GetKeyDown(KeyCode.Escape)) { if (paused) Resume(); else Pause(); return; }
+            if (paused) return;
+            if (Input.GetKeyDown(KeyCode.R)) { Restart(); return; }
             if (state == State.Ended && result == FlightResult.Delivered && Input.GetKeyDown(KeyCode.N))
             {
-                Load((levelIndex + 1) % Level.All.Length);
+                NextLevel();
                 return;
             }
 
             if (state == State.Aiming) Aim();
             else if (state == State.Flying) Fly();
+            else if (!resultShown && Time.time - endedAt >= ResultDelay)
+            {
+                resultShown = true;
+                ui.ShowResult(result, GravitySim.Count(collected), levelIndex == Level.All.Length - 1);
+            }
+
+            ui.UpdateHud(collected, fuel / MaxFuel);
+            ui.ShowHint(!hasLaunched);
         }
 
         void Aim()
         {
             Vector2 mouse = view.ScreenToWorldPoint(Input.mousePosition);
-            if (Input.GetMouseButtonDown(0)) { dragging = true; dragStart = mouse; }
+            if (Input.GetMouseButtonDown(0) && !ui.PointerOverUI(Input.mousePosition)) { dragging = true; dragStart = mouse; }
             if (!dragging) return;
 
             // Kéo ngược như bắn ná.
@@ -126,6 +218,11 @@ namespace GravityCourier
             position = GravitySim.LaunchPosition(level, launch);
             velocity = launch;
             state = State.Flying;
+            hasLaunched = true;
+            effects.Burst(position, new Color(1f, 0.7f, 0.35f), 14, 2.5f);
+            courier.position = position;
+            trail.Clear();
+            trail.emitting = true;
         }
 
         void DrawPreview()
@@ -133,6 +230,7 @@ namespace GravityCourier
             Vector2 p = GravitySim.LaunchPosition(level, launch);
             Vector2 v = launch;
             courier.position = p;
+            Face(launch);
             var points = new List<Vector3> { p };
             for (float t = 0f; t < PreviewTime; t += GravitySim.Step)
             {
@@ -161,56 +259,108 @@ namespace GravityCourier
 
                 result = GravitySim.Advance(level, ref position, ref velocity, thrust);
                 flightTime += GravitySim.Step;
+                int before = collected;
                 collected = GravitySim.Collect(level, position, collected);
+                for (int i = 0; i < packages.Length; i++)
+                    if (((collected ^ before) & (1 << i)) != 0)
+                        effects.Burst(level.Packages[i], new Color(1f, 0.82f, 0.3f), 22, 3.5f);
                 for (int i = 0; i < packages.Length; i++) packages[i].SetActive((collected & (1 << i)) == 0);
                 if (result == FlightResult.Flying && flightTime >= GravitySim.MaxFlightTime) result = FlightResult.Lost;
-                if (result != FlightResult.Flying) state = State.Ended;
+                if (result != FlightResult.Flying) End();
             }
             courier.position = position;
+            Face(velocity);
+            flame.enabled = state == State.Flying;
+            bool boosting = thrustInput != 0f && fuel > 0f;
+            flame.color = boosting ? new Color(0.5f, 0.85f, 1f, 0.95f) : new Color(1f, 0.55f, 0.15f, 0.8f);
+            flame.transform.localScale = new Vector3(0.35f, (boosting ? 0.85f : 0.55f) + Mathf.Sin(Time.time * 40f) * 0.08f, 1f);
         }
 
-        void OnGUI()
+        void End()
         {
-            GUI.skin.label.fontSize = Mathf.Max(16, Screen.height / 36);
-            float line = GUI.skin.label.fontSize * 1.6f;
-            GUI.Label(new Rect(16, 10, Screen.width, line), $"Màn {levelIndex + 1}/{Level.All.Length}: {level.Name}");
-            GUI.Label(new Rect(16, 10 + line, Screen.width, line), $"Nhiên liệu: {fuel / MaxFuel:P0}");
-            GUI.Label(new Rect(16, 10 + line * 2, Screen.width, line), $"Bưu kiện: {GravitySim.Count(collected)}/{level.Packages.Length}");
-            GUI.Label(new Rect(16, Screen.height - line - 8, Screen.width, line), "Kéo chuột để ngắm, thả để phóng | A/D: phản lực | R: chơi lại");
-
-            if (state != State.Ended) return;
-            string message = result == FlightResult.Delivered ? (GravitySim.Count(collected) == level.Packages.Length
-                    ? "Hoàn hảo, đủ hàng! Nhấn N để sang màn kế"
-                    : "Đã giao, còn sót hàng. R: thử lại | N: màn kế")
-                : result == FlightResult.Crashed ? "Rơi mất hàng rồi. Nhấn R"
-                : "Lạc trong vũ trụ. Nhấn R";
-            GUI.Label(new Rect(16, 10 + line * 3, Screen.width, line), message);
+            state = State.Ended;
+            endedAt = Time.time;
+            trail.emitting = false;
+            if (result == FlightResult.Delivered)
+            {
+                Progress.Save(levelIndex, GravitySim.Count(collected));
+                effects.Burst(position, new Color(0.45f, 1f, 0.7f), 60, 5f);
+            }
+            else if (result == FlightResult.Crashed)
+            {
+                effects.Burst(position, new Color(1f, 0.45f, 0.2f), 60, 5f);
+                effects.Shake(0.35f);
+            }
         }
 
-        GameObject CreateCircle(string name, Vector2 at, float radius, Color color, int order)
+        void Animate()
+        {
+            targetRing.Rotate(0f, 0f, 20f * Time.deltaTime);
+            for (int i = 0; i < packages.Length; i++)
+            {
+                float phase = Time.time * 2f + i * 2f;
+                packages[i].transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Sin(phase) * 12f);
+                packages[i].transform.localScale = Vector3.one * (GravitySim.PackageRadius * 1.3f * (1f + Mathf.Sin(phase * 1.5f) * 0.08f));
+            }
+        }
+
+        void Face(Vector2 direction)
+        {
+            courier.rotation = Quaternion.FromToRotation(Vector3.up, direction);
+        }
+
+        void CreateCourier()
+        {
+            courier = new GameObject("Courier").transform;
+            SpriteRenderer body = CreateSprite("Body", Art.Rocket(), Vector2.zero, 0.65f, Color.white, 5);
+            body.transform.SetParent(courier, false);
+            flame = CreateSprite("Flame", glow, Vector2.zero, 0.5f, Color.white, 4);
+            flame.transform.SetParent(courier, false);
+            flame.transform.localPosition = new Vector3(0f, -0.38f, 0f);
+
+            trail = courier.gameObject.AddComponent<TrailRenderer>();
+            trail.material = new Material(Shader.Find("Sprites/Default"));
+            trail.time = 1.2f;
+            trail.startWidth = 0.14f;
+            trail.endWidth = 0f;
+            trail.startColor = new Color(1f, 0.75f, 0.4f, 0.7f);
+            trail.endColor = new Color(1f, 0.4f, 0.3f, 0f);
+            trail.sortingOrder = 3;
+            trail.emitting = false;
+        }
+
+        void CreateStars()
+        {
+            var random = new System.Random(7);
+            float Next(float min, float max) => min + (float)random.NextDouble() * (max - min);
+
+            CreateSprite("Nebula", glow, new Vector2(-4f, 2.5f), 14f, new Color(0.35f, 0.2f, 0.7f, 0.2f), -12);
+            CreateSprite("Nebula", glow, new Vector2(6f, -3f), 12f, new Color(0.1f, 0.45f, 0.6f, 0.18f), -12);
+            for (int i = 0; i < 220; i++)
+            {
+                var at = new Vector2(Next(-14f, 14f), Next(-9f, 9f));
+                float size = i < 12 ? Next(0.09f, 0.14f) : Next(0.02f, 0.06f);
+                CreateSprite("Star", i < 12 ? glow : star, at, i < 12 ? size * 2.5f : size, new Color(0.85f, 0.9f, 1f, Next(0.25f, 0.9f)), -10);
+            }
+        }
+
+        Transform AddToLevel(string name, Sprite sprite, Vector2 at, float size, Color color, int order)
+        {
+            SpriteRenderer renderer = CreateSprite(name, sprite, at, size, color, order);
+            levelObjects.Add(renderer.gameObject);
+            return renderer.transform;
+        }
+
+        static SpriteRenderer CreateSprite(string name, Sprite sprite, Vector2 at, float size, Color color, int order)
         {
             var item = new GameObject(name);
             item.transform.position = at;
-            item.transform.localScale = Vector3.one * (radius * 2f);
+            item.transform.localScale = Vector3.one * size;
             var renderer = item.AddComponent<SpriteRenderer>();
-            renderer.sprite = circle;
+            renderer.sprite = sprite;
             renderer.color = color;
             renderer.sortingOrder = order;
-            return item;
-        }
-
-        static Sprite CreateCircleSprite(int size)
-        {
-            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
-            float half = size / 2f;
-            for (int y = 0; y < size; y++)
-            for (int x = 0; x < size; x++)
-            {
-                float distance = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(half, half));
-                texture.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.Clamp01(half - distance)));
-            }
-            texture.Apply();
-            return Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
+            return renderer;
         }
     }
 }
