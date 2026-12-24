@@ -34,7 +34,13 @@ namespace GravityCourier
         Sprite glow, ring, box, star;
         Sprite[][] planetArt;
         Transform targetRing;
-        SpriteRenderer flame;
+        SpriteRenderer flame, body;
+        // Màn 1 đang thử phong cách hoạt hình; các màn khác giữ nguyên.
+        bool toon;
+        GameObject classicSky, toonSky;
+        Sprite rocket, parcel, homePlanet, targetPlanet, toonFlame;
+        Sprite[] faces;
+        Color classicBackground;
         TrailRenderer trail;
         Camera view;
 
@@ -46,7 +52,10 @@ namespace GravityCourier
             box = Art.Package();
             star = Art.Planet(Color.white, 0);
             planetArt = new Sprite[Level.All.Length][];
+            classicBackground = view.backgroundColor;
+            classicSky = new GameObject("ClassicSky");
             CreateStars();
+            CreateToonArt();
             CreateCourier();
             aimLine = new GameObject("AimLine").AddComponent<LineRenderer>();
             aimLine.material = new Material(Shader.Find("Sprites/Default"));
@@ -130,10 +139,29 @@ namespace GravityCourier
             foreach (GameObject item in levelObjects) Destroy(item);
             levelObjects.Clear();
 
+            toon = index == 0;
+            ui.SetToon(toon);
+            classicSky.SetActive(!toon);
+            toonSky.SetActive(toon);
+            view.backgroundColor = toon ? ToonArt.Sky : classicBackground;
+            flame.sprite = toon ? toonFlame : glow;
+            flame.transform.localPosition = new Vector3(toon ? -0.25f : 0f, toon ? -0.55f : -0.38f, 0f);
+            body.transform.localScale = Vector3.one * (toon ? 1.05f : 0.65f);
+            aimLine.startWidth = toon ? 0.13f : 0.08f;
+
             if (planetArt[index] == null) planetArt[index] = new Sprite[level.Planets.Length];
             for (int i = 0; i < level.Planets.Length; i++)
             {
                 Planet planet = level.Planets[i];
+                if (toon)
+                {
+                    bool target = i == level.TargetIndex;
+                    // sprite rộng 4 đơn vị với bán kính 1, nên cỡ chính là bán kính
+                    AddToLevel("Planet", target ? targetPlanet : homePlanet, planet.Position, planet.Radius, Color.white, 1);
+                    if (target)
+                        targetRing = AddToLevel("Ring", ring, planet.Position, planet.Radius * 2f + 1.5f, ToonArt.Hex("ffd84d"), 0);
+                    continue;
+                }
                 Color color = i == level.StartIndex ? new Color(0.25f, 0.72f, 0.48f)
                     : i == level.TargetIndex ? new Color(0.3f, 0.55f, 0.95f)
                     : new Color(0.8f, 0.36f, 0.3f);
@@ -146,7 +174,7 @@ namespace GravityCourier
 
             packages = new GameObject[level.Packages.Length];
             for (int i = 0; i < packages.Length; i++)
-                packages[i] = AddToLevel("Package", box, level.Packages[i], GravitySim.PackageRadius * 1.3f, Color.white, 3).gameObject;
+                packages[i] = AddToLevel("Package", toon ? parcel : box, level.Packages[i], PackageSize, Color.white, 3).gameObject;
             ResetShot();
         }
 
@@ -167,11 +195,18 @@ namespace GravityCourier
             flame.enabled = false;
             trail.emitting = false;
             trail.Clear();
+            SetFace(ToonArt.Mood.Normal);
         }
+
+        // parcel rộng 1.2 đơn vị, box rộng 1 đơn vị
+        float PackageSize => GravitySim.PackageRadius * (toon ? 1.7f : 1.3f);
+
+        void SetFace(ToonArt.Mood mood) => body.sprite = toon ? faces[(int)mood] : rocket;
 
         void Update()
         {
-            view.orthographicSize = Mathf.Max(6.5f, 11f / view.aspect);
+            // màn hoạt hình phóng gần hơn một chút để nhân vật và nhà cửa đủ to
+            view.orthographicSize = toon ? Mathf.Max(5.6f, 9.6f / view.aspect) : Mathf.Max(6.5f, 11f / view.aspect);
             Animate();
             if (state == State.Menu) return;
 
@@ -274,6 +309,12 @@ namespace GravityCourier
             bool boosting = thrustInput != 0f && fuel > 0f;
             flame.color = boosting ? new Color(0.5f, 0.85f, 1f, 0.95f) : new Color(1f, 0.55f, 0.15f, 0.8f);
             flame.transform.localScale = new Vector3(0.35f, (boosting ? 0.85f : 0.55f) + Mathf.Sin(Time.time * 40f) * 0.08f, 1f);
+            if (toon)
+            {
+                flame.color = boosting ? new Color(0.6f, 0.9f, 1f) : Color.white;
+                flame.transform.localScale = Vector3.one * ((boosting ? 0.75f : 0.55f) + Mathf.Sin(Time.time * 40f) * 0.05f);
+                if (state == State.Flying) SetFace(boosting ? ToonArt.Mood.Scared : ToonArt.Mood.Normal);
+            }
         }
 
         void End()
@@ -281,6 +322,7 @@ namespace GravityCourier
             state = State.Ended;
             endedAt = Time.time;
             trail.emitting = false;
+            SetFace(result == FlightResult.Delivered ? ToonArt.Mood.Happy : ToonArt.Mood.Scared);
             if (result == FlightResult.Delivered)
             {
                 Progress.Save(levelIndex, GravitySim.Count(collected));
@@ -300,19 +342,23 @@ namespace GravityCourier
             {
                 float phase = Time.time * 2f + i * 2f;
                 packages[i].transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Sin(phase) * 12f);
-                packages[i].transform.localScale = Vector3.one * (GravitySim.PackageRadius * 1.3f * (1f + Mathf.Sin(phase * 1.5f) * 0.08f));
+                packages[i].transform.localScale = Vector3.one * (PackageSize * (1f + Mathf.Sin(phase * 1.5f) * 0.08f));
             }
         }
 
         void Face(Vector2 direction)
         {
-            courier.rotation = Quaternion.FromToRotation(Vector3.up, direction);
+            // Nhân vật chỉ nghiêng theo hướng bay để mặt không bị lộn ngược.
+            courier.rotation = toon
+                ? Quaternion.Euler(0f, 0f, -direction.normalized.x * 22f)
+                : Quaternion.FromToRotation(Vector3.up, direction);
         }
 
         void CreateCourier()
         {
             courier = new GameObject("Courier").transform;
-            SpriteRenderer body = CreateSprite("Body", Art.Rocket(), Vector2.zero, 0.65f, Color.white, 5);
+            rocket = Art.Rocket();
+            body = CreateSprite("Body", rocket, Vector2.zero, 0.65f, Color.white, 5);
             body.transform.SetParent(courier, false);
             flame = CreateSprite("Flame", glow, Vector2.zero, 0.5f, Color.white, 4);
             flame.transform.SetParent(courier, false);
@@ -329,18 +375,51 @@ namespace GravityCourier
             trail.emitting = false;
         }
 
+        void CreateToonArt()
+        {
+            parcel = ToonArt.Parcel();
+            homePlanet = ToonArt.HomePlanet();
+            targetPlanet = ToonArt.TargetPlanet();
+            toonFlame = ToonArt.Flame();
+            faces = new[] { ToonArt.Courier(ToonArt.Mood.Normal), ToonArt.Courier(ToonArt.Mood.Happy), ToonArt.Courier(ToonArt.Mood.Scared) };
+
+            toonSky = new GameObject("ToonSky");
+            void Put(Sprite sprite, float x, float y, float size, Color color, int order) =>
+                CreateSprite("Deco", sprite, new Vector2(x, y), size, color, order).transform.SetParent(toonSky.transform);
+
+            Put(glow, -5f, -5f, 16f, new Color(0.55f, 0.3f, 0.75f, 0.5f), -14);
+            Put(glow, 6f, 4f, 14f, new Color(0.2f, 0.55f, 0.8f, 0.45f), -14);
+
+            var random = new System.Random(11);
+            float Next(float min, float max) => min + (float)random.NextDouble() * (max - min);
+            Sprite sparkle = ToonArt.Sparkle();
+            for (int i = 0; i < 90; i++)
+            {
+                bool big = i < 16;
+                Put(big ? sparkle : glow, Next(-12f, 12f), Next(-7f, 7f),
+                    big ? Next(0.18f, 0.36f) : Next(0.07f, 0.13f),
+                    big ? ToonArt.Hex("ffe9a8") : new Color(1f, 1f, 1f, Next(0.5f, 0.9f)), -12);
+            }
+
+            // Vật trang trí ở xa: nhỏ và ngả màu trời để không nhầm với hành tinh có lực hút.
+            var haze = new Color(0.72f, 0.7f, 0.95f, 0.85f);
+            Put(ToonArt.FarPlanet(ToonArt.Hex("f08a6c"), true), -2.2f, 3.9f, 0.3f, haze, -11);
+            Put(ToonArt.FarPlanet(ToonArt.Hex("b98be0"), false), 4.6f, -3.9f, 0.42f, haze, -11);
+            Put(ToonArt.FarPlanet(ToonArt.Hex("f5d67a"), false), -9.6f, 2.6f, 0.2f, haze, -11);
+        }
+
         void CreateStars()
         {
             var random = new System.Random(7);
             float Next(float min, float max) => min + (float)random.NextDouble() * (max - min);
 
-            CreateSprite("Nebula", glow, new Vector2(-4f, 2.5f), 14f, new Color(0.35f, 0.2f, 0.7f, 0.2f), -12);
-            CreateSprite("Nebula", glow, new Vector2(6f, -3f), 12f, new Color(0.1f, 0.45f, 0.6f, 0.18f), -12);
+            CreateSprite("Nebula", glow, new Vector2(-4f, 2.5f), 14f, new Color(0.35f, 0.2f, 0.7f, 0.2f), -12).transform.SetParent(classicSky.transform);
+            CreateSprite("Nebula", glow, new Vector2(6f, -3f), 12f, new Color(0.1f, 0.45f, 0.6f, 0.18f), -12).transform.SetParent(classicSky.transform);
             for (int i = 0; i < 220; i++)
             {
                 var at = new Vector2(Next(-14f, 14f), Next(-9f, 9f));
                 float size = i < 12 ? Next(0.09f, 0.14f) : Next(0.02f, 0.06f);
-                CreateSprite("Star", i < 12 ? glow : star, at, i < 12 ? size * 2.5f : size, new Color(0.85f, 0.9f, 1f, Next(0.25f, 0.9f)), -10);
+                CreateSprite("Star", i < 12 ? glow : star, at, i < 12 ? size * 2.5f : size, new Color(0.85f, 0.9f, 1f, Next(0.25f, 0.9f)), -10).transform.SetParent(classicSky.transform);
             }
         }
 

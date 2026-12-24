@@ -35,3 +35,15 @@ Label { color: rgb(236, 240, 255); margin: 0; padding: 0; }
 .fuel { width: 220px; height: 24px; margin-left: 16px; background-color: rgba(255, 255, 255, 0.12); border-radius: 12px; overflow: hidden; }
 .fuel-fill { height: 100%; background-color: rgb(90, 200, 255); border-radius: 12px; }
 .hint { position: absolute; bottom: 36px; align-self: center; font-size: 28px; padding: 16px 36px; background-color: rgba(20, 25, 52, 0.8); border-radius: 34px; }
+
+/* Phong cách hoạt hình của màn 1: nền kem, viền mực đậm, đáy dày như nút bấm thật. */
+.toon .pill, .toon .card, .toon .button, .toon .hint { background-color: rgb(255, 244, 224); border-color: rgb(43, 27, 63); border-width: 5px; border-bottom-width: 11px; }
+.toon Label, .toon .button { color: rgb(43, 27, 63); }
+.toon .button:hover { background-color: rgb(255, 255, 255); }
+.toon .button--primary { background-color: rgb(255, 199, 50); }
+.toon .button--primary:hover { background-color: rgb(255, 218, 100); }
+.toon .title { color: rgb(255, 216, 77); -unity-text-outline-width: 4px; -unity-text-outline-color: rgb(43, 27, 63); text-shadow: 0 10px 0 rgb(43, 27, 63); }
+.toon .subtitle { color: rgb(255, 244, 224); }
+.toon .dim { background-color: rgba(30, 22, 70, 0.45); }
+.toon .fuel { background-color: rgba(43, 27, 63, 0.18); border-width: 3px; border-color: rgb(43, 27, 63); height: 28px; }
+.toon .fuel-fill { background-color: rgb(255, 138, 43); border-radius: 0; }

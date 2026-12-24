@@ -12,7 +12,7 @@ namespace GravityCourier
         VisualElement fuelFill;
         Label levelLabel;
         Image[] packageIcons;
-        Sprite starSprite, packageSprite;
+        Sprite starSprite, packageSprite, parcelSprite;
 
         public PanelSettings Settings => settings;
 
@@ -21,6 +21,7 @@ namespace GravityCourier
             game = owner;
             starSprite = Art.Star();
             packageSprite = Art.Package();
+            parcelSprite = ToonArt.Parcel();
 
             settings = ScriptableObject.CreateInstance<PanelSettings>();
             settings.themeStyleSheet = Resources.Load<ThemeStyleSheet>("UITheme");
@@ -59,6 +60,13 @@ namespace GravityCourier
         }
 
         public void ShowHint(bool visible) => hint.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
+
+        /// Đổi phong cách của cả giao diện theo màn đang nạp.
+        public void SetToon(bool toon)
+        {
+            root.EnableInClassList("toon", toon);
+            foreach (Image icon in packageIcons) icon.sprite = toon ? parcelSprite : packageSprite;
+        }
 
         public void ShowGame(int index)
         {
