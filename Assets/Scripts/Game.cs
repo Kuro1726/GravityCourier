@@ -26,6 +26,7 @@ namespace GravityCourier
         Vector2 position, velocity, launch;
         float fuel, flightTime, accumulator, thrustInput;
         bool dragging;
+        int aimNotch;
         Vector2 dragStart;
         GameObject[] packages;
         int collected;
@@ -35,6 +36,7 @@ namespace GravityCourier
         void Awake()
         {
             view = Camera.main;
+            gameObject.AddComponent<Sound>();
             effects = gameObject.AddComponent<Effects>();
             effects.Init(ToonStage.Load("star"), view);
             ui = gameObject.AddComponent<GameUI>();
@@ -112,6 +114,7 @@ namespace GravityCourier
             stage.Init(index);
             view.backgroundColor = stage.SkyColor;
             packages = stage.CreatePackages();
+            Sound.Music(stage.Music);
             ResetShot();
         }
 
@@ -171,6 +174,11 @@ namespace GravityCourier
             bool strongEnough = speed >= GravitySim.MinLaunch;
             launch = pull.normalized * speed;
 
+            // kéo căng thêm một nấc thì kêu tách một tiếng
+            int notch = strongEnough ? Mathf.FloorToInt(speed / 0.7f) : 0;
+            if (notch != aimNotch && notch > 0) Sound.Play("tick", 0.25f, 0f, notch);
+            aimNotch = notch;
+
             if (strongEnough) DrawPreview();
             else ClearAim();
 
@@ -188,6 +196,7 @@ namespace GravityCourier
             state = State.Flying;
             hasLaunched = true;
             stage.Launch(position);
+            Sound.Play("launch", 0.7f);
         }
 
         void DrawPreview()
@@ -226,20 +235,28 @@ namespace GravityCourier
                 collected = GravitySim.Collect(level, position, collected);
                 for (int i = 0; i < packages.Length; i++)
                     if (((collected ^ before) & (1 << i)) != 0)
+                    {
                         effects.Burst(level.Packages[i], Color.white, 12, 3.5f);
+                        // mỗi thùng nhặt được cao hơn thùng trước một bậc
+                        Sound.Play("pickup", 0.7f, 0f, (GravitySim.Count(collected) - 1) * 2f);
+                    }
                 for (int i = 0; i < packages.Length; i++) packages[i].SetActive((collected & (1 << i)) == 0);
                 if (result == FlightResult.Flying && flightTime >= GravitySim.MaxFlightTime) result = FlightResult.Lost;
                 if (result != FlightResult.Flying) End();
             }
             bool boosting = thrustInput != 0f && fuel > 0f;
-            if (state == State.Flying) stage.Fly(position, velocity, boosting);
+            if (state != State.Flying) return;
+            stage.Fly(position, velocity, boosting);
+            Sound.Engine(velocity.magnitude, boosting);
         }
 
         void End()
         {
             state = State.Ended;
             endedAt = Time.time;
-            stage.Finish(result, position);
+            bool wokeUp = stage.Finish(result, position);
+            Sound.Play(result == FlightResult.Delivered ? "deliver" : result == FlightResult.Crashed ? "crash" : "lost", 0.8f);
+            if (wokeUp) Sound.Play("grumble", 0.8f, 0.3f);
             if (result == FlightResult.Delivered)
             {
                 Progress.Save(levelIndex, GravitySim.Count(collected));

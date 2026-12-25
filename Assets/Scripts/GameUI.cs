@@ -76,6 +76,8 @@ namespace GravityCourier
             Button(screen, "CHƠI", () => game.PlayNext(), true);
             Button(screen, "Chọn màn", ShowLevels);
             Button(screen, "Thoát", () => game.Quit());
+            VisualElement corner = Element(screen, "corner");
+            SoundButtons(corner);
         }
 
         public void ShowLevels()
@@ -105,6 +107,7 @@ namespace GravityCourier
             Button(card, "Tiếp tục", () => game.Resume(), true);
             Button(card, "Chơi lại", () => game.Restart());
             Button(card, "Menu chính", () => game.ToMenu());
+            SoundButtons(Element(card, "row"));
         }
 
         public void ShowResult(FlightResult result, int packages, bool lastLevel)
@@ -166,8 +169,20 @@ namespace GravityCourier
             VisualElement row = Element(parent, "row");
             for (int i = 0; i < 3; i++)
             {
-                Image image = Icon(row, i < earned ? star : starEmpty, small ? "star--small" : "star");
-                if (!small && i == 1) image.AddToClassList("star--middle");
+                bool lit = i < earned;
+                Image image = Icon(row, lit && small ? star : starEmpty, small ? "star--small" : "star");
+                if (small) continue;
+                if (i == 1) image.AddToClassList("star--middle");
+                if (!lit) continue;
+                // sao sáng lần lượt, mỗi sao một nốt cao dần
+                int order = i;
+                image.schedule.Execute(() =>
+                {
+                    image.sprite = star;
+                    image.AddToClassList("star--pop");
+                    image.schedule.Execute(() => image.RemoveFromClassList("star--pop")).StartingIn(140);
+                    Sound.Play("star", 0.6f, 0f, order * 2f);
+                }).StartingIn(350 + 300 * i);
             }
         }
 
@@ -195,16 +210,30 @@ namespace GravityCourier
             return image;
         }
 
-        static void RoundButton(VisualElement parent, string icon, System.Action clicked)
+        static void SoundButtons(VisualElement parent)
+        {
+            Toggle(parent, "icon_music", () => Sound.MusicOn, on => Sound.MusicOn = on);
+            Toggle(parent, "icon_sound", () => Sound.EffectsOn, on => Sound.EffectsOn = on);
+        }
+
+        static void Toggle(VisualElement parent, string icon, System.Func<bool> get, System.Action<bool> set)
+        {
+            Image image = null;
+            void Refresh() => image.sprite = ToonStage.Load(get() ? icon : icon + "_off");
+            image = RoundButton(parent, icon, () => { set(!get()); Refresh(); });
+            Refresh();
+        }
+
+        static Image RoundButton(VisualElement parent, string icon, System.Action clicked)
         {
             Button button = Button(parent, "", clicked);
             button.AddToClassList("button--round");
-            Icon(button, ToonStage.Load(icon), "button-icon");
+            return Icon(button, ToonStage.Load(icon), "button-icon");
         }
 
         static Button Button(VisualElement parent, string text, System.Action clicked, bool primary = false)
         {
-            var button = new Button(clicked) { text = text, focusable = false };
+            var button = new Button(() => { clicked(); Sound.Play("click", 0.6f); }) { text = text, focusable = false };
             button.RemoveFromClassList("unity-button");
             button.AddToClassList("button");
             if (primary) button.AddToClassList("button--primary");

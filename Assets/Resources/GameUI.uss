@@ -27,10 +27,12 @@ Label { margin: 0; padding: 0; color: rgb(43, 26, 61); }
 .pill Label { font-size: 30px; }
 .icon { margin: 0 5px; width: 66px; height: 54px; }
 .icon--empty { opacity: 0.22; }
-.star { width: 112px; height: 112px; margin: 0 10px; }
+.star { width: 112px; height: 112px; margin: 0 10px; transition-property: scale; transition-duration: 0.14s; }
 .star--small { width: 56px; height: 56px; margin: 0 4px; }
 .star--middle { width: 140px; height: 140px; translate: 0 -18px; }
 .fuel { width: 220px; margin-left: 16px; overflow: hidden; background-color: rgb(214, 200, 214); border-width: 4px; border-color: rgb(43, 26, 61); height: 32px; border-radius: 16px; }
 .fuel-fill { height: 100%; background-color: rgb(255, 122, 61); border-radius: 0; }
 .hint { position: absolute; bottom: 36px; align-self: center; font-size: 28px; padding: 16px 36px; border-radius: 34px; background-color: rgb(255, 246, 226); border-color: rgb(43, 26, 61); border-width: 5px; border-bottom-width: 11px; }
 .screen > .heading { color: rgb(255, 246, 226); -unity-text-outline-width: 2px; -unity-text-outline-color: rgb(43, 26, 61); }
+.star--pop { scale: 1.35 1.35; }
+.corner { position: absolute; right: 32px; top: 28px; flex-direction: row; }

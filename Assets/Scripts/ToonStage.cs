@@ -17,7 +17,7 @@ namespace GravityCourier
         /// Bộ tranh của từng màn. Hành tinh xếp cùng thứ tự với Level.Planets.
         class Theme
         {
-            public string Suffix = "", Ambient, Recipient;
+            public string Suffix = "", Music, Ambient, Recipient;
             public string[] Planets;
             public float RecipientAngle;
             public Color SkyTop;
@@ -25,11 +25,11 @@ namespace GravityCourier
 
         static readonly Theme[] Themes =
         {
-            new Theme { Ambient = "lantern", Recipient = "granny", RecipientAngle = -29f, SkyTop = new Color32(27, 33, 96, 255),
+            new Theme { Music = "music_lantern", Ambient = "lantern", Recipient = "granny", RecipientAngle = -29f, SkyTop = new Color32(27, 33, 96, 255),
                 Planets = new[] { "planet_home", "planet_target" } },
-            new Theme { Suffix = "_sea", Ambient = "carp", Recipient = "fisher", RecipientAngle = -32f, SkyTop = new Color32(11, 35, 80, 255),
+            new Theme { Suffix = "_sea", Music = "music_sea", Ambient = "carp", Recipient = "fisher", RecipientAngle = -32f, SkyTop = new Color32(11, 35, 80, 255),
                 Planets = new[] { "planet_home", "planet_sea", "planet_giant" } },
-            new Theme { Suffix = "_dusk", Ambient = "kite", Recipient = "girl", RecipientAngle = -32f, SkyTop = new Color32(53, 24, 92, 255),
+            new Theme { Suffix = "_dusk", Music = "music_dusk", Ambient = "kite", Recipient = "girl", RecipientAngle = -32f, SkyTop = new Color32(53, 24, 92, 255),
                 Planets = new[] { "planet_home", "planet_highland", "planet_lava", "planet_ice" } },
         };
 
@@ -63,6 +63,7 @@ namespace GravityCourier
         public static Sprite Load(string name) => Resources.Load<Sprite>("Toon/" + name);
 
         public Color SkyColor => theme.SkyTop;
+        public string Music => theme.Music;
 
         public void Init(int index)
         {
@@ -147,7 +148,8 @@ namespace GravityCourier
             body.sprite = thrusting ? scared : normal;
         }
 
-        public void Finish(FlightResult result, Vector2 position)
+        /// Trả về true nếu có hành tinh bị đâm tỉnh dậy.
+        public bool Finish(FlightResult result, Vector2 position)
         {
             Settle();
             landedAt = Time.time;
@@ -167,6 +169,7 @@ namespace GravityCourier
                 body.sprite = scared;
                 if (result == FlightResult.Crashed) WakeUp(position);
             }
+            return angry >= 0;
         }
 
         /// Hành tinh chắn đường bị đâm thì tỉnh dậy cáu kỉnh.

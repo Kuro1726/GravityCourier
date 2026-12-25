@@ -320,6 +320,10 @@ def logo():
     return o + text(0, 98, 74, 'TRỌNG LỰC', '#fff6e2', f'letter-spacing="8" stroke="{INK}" stroke-width="10" paint-order="stroke" stroke-linejoin="round"')
 def icon_replay(): return line('M22 -14 A26 26 0 1 0 26 8', '#fff', 11) + path('M30 -30 V-6 H6 Z', '#fff', 'stroke="#fff" stroke-width="3" stroke-linejoin="round"')  # trắng để UI tự đổi màu
 def icon_pause(): return line('M-11 -18 V18 M11 -18 V18', '#fff', 13)
+def slash(): return '<path d="M-28 -26 L28 26" stroke="#fff" stroke-width="9" stroke-linecap="round"/>'
+def icon_music(): return line('M-12 18 V-22 L20 -28 V10', '#fff', 8) + '<ellipse cx="-19" cy="19" rx="11" ry="9" fill="#fff"/><ellipse cx="13" cy="12" rx="11" ry="9" fill="#fff"/>'
+def icon_sound(): return path('M-30 -9 H-17 L0 -24 V24 L-17 9 H-30 Z', '#fff', 'stroke="#fff" stroke-width="5" stroke-linejoin="round"') + line('M12 -10 C18 -4 18 4 12 10 M21 -20 C33 -8 33 8 21 20', '#fff', 6)
+def off(fn): return f'<g opacity=".45">{fn()}</g>' + slash()
 def icon_lock(): return line('M-15 -4 V-16 A15 15 0 0 1 15 -16 V-4', INK, 9) + rect(-25, -6, 50, 38, '#ffc93f', 7) + circ(0, 10, 5, INK, '') + line('M0 12 V20', INK, 5)
 
 def centered(fn, w, h, cx=.5, cy=.5): return lambda: (w, h, f'<g transform="translate({w*cx},{h*cy})">{fn()}</g>')
@@ -337,7 +341,7 @@ SPRITES = {  # tên: (hàm, tỉ lệ xuất)
     'granny': (centered(granny, 130, 220), 3), 'parcel': (centered(parcel, 170, 140, .5, .55), 3), 'pin': (centered(pin, 120, 130), 3),
     'star': (centered(lambda: star('#ffc93f', '#fff2b8'), 130, 130), 2), 'star_empty': (centered(lambda: star('#cbbfd6', '#e6dded'), 130, 130), 2),
     'dot': (lambda: (30, 30, circ(15, 15, 10, '#fff6e2', T)), 3), 'puff': (centered(puff, 100, 70), 2), 'flame': (centered(flame, 110, 60), 3), 'lantern': (centered(lantern, 120, 120), 2),
-    'logo': (centered(logo, 960, 420, .5, .56), 1.5), 'icon_replay': (centered(icon_replay, 80, 80), 2), 'icon_pause': (centered(icon_pause, 80, 80), 2), 'icon_lock': (centered(icon_lock, 80, 100), 2),
+    'logo': (centered(logo, 960, 420, .5, .56), 1.5), 'icon_replay': (centered(icon_replay, 80, 80), 2), 'icon_pause': (centered(icon_pause, 80, 80), 2), 'icon_music': (centered(icon_music, 80, 80), 2), 'icon_sound': (centered(icon_sound, 80, 80), 2), 'icon_music_off': (centered(lambda: off(icon_music), 80, 80), 2), 'icon_sound_off': (centered(lambda: off(icon_sound), 80, 80), 2), 'icon_lock': (centered(icon_lock, 80, 100), 2),
 }
 
 def render(name):
